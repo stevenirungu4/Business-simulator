@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.10.0</title>
+  <title>Sovereign Holding — v0.11.0</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -28,7 +28,7 @@
     .kpis { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.84rem; }
     .kpi label { display: block; color: var(--muted); font-size: 0.65rem; text-transform: uppercase; }
     .kpi strong { font-size: 0.92rem; }
-    .pos { color: var(--green); } .neg { color: var(--red); } .warn { color: var(--amber); } .muted { color: var(--muted); font-size: 0.75rem; }
+    .pos { color: var(--green); } .neg { color: var(--red); } .muted { color: var(--muted); font-size: 0.75rem; }
     .controls, nav.tabs, .form-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     nav.tabs { margin-bottom: 12px; }
     button {
@@ -38,19 +38,16 @@
     button:hover { border-color: var(--accent); }
     button.active, button.primary { background: var(--accent); color: #06131f; border-color: var(--accent); font-weight: 600; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .tab-panel { display: none; } .tab-panel.active { display: block; }
     .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; }
     @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
     .card h2 { font-size: 0.94rem; margin-bottom: 10px; color: var(--accent); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
-    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 10px; }
+    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
     .sub-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 11px; font-size: 0.8rem; }
     .sub-card h3 { font-size: 0.88rem; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.67rem; font-weight: 600; background: #0f1419; border: 1px solid var(--border); color: #cbd5e1; }
     .goods-pills { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
     .pill { font-size: 0.67rem; padding: 2px 6px; border-radius: 4px; background: #0f1419; border: 1px solid var(--border); color: #cbd5e1; }
-    .progress-bar { width: 100%; height: 6px; background: #0f1419; border-radius: 999px; overflow: hidden; margin: 6px 0; }
-    .progress-fill { height: 100%; background: var(--green); transition: width 0.3s linear; }
     table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
     th, td { text-align: left; padding: 6px 5px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
@@ -72,7 +69,7 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.10.0 • Dual R&amp;D + Compute Cluster &amp; Shared Services • Accurate US Map • Save/Load Manager</span>
+    <span>v0.11.0 • Top Component Bar + My Company Hub + Per-SKU Valuation &amp; % Sell</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1.0</strong></div>
@@ -88,153 +85,54 @@
   </div>
 </header>
 
-<nav class="tabs">
-  <button class="active" onclick="showTab('map', this)">Map &amp; Market</button>
-  <button onclick="showTab('lab', this)">Dual R&amp;D Lab</button>
-  <button onclick="showTab('retail', this)">Retail (10)</button>
-  <button onclick="showTab('farms', this)">Farms (4)</button>
-  <button onclick="showTab('livestock', this)">Livestock (2)</button>
-  <button onclick="showTab('manufacturing', this)">Manufacturing (7)</button>
-  <button onclick="showTab('mining', this)">Mining (4)</button>
-  <button onclick="showTab('warehouse', this)">Warehouse &amp; Markets</button>
-  <button onclick="showTab('saveload', this)">Save / Load</button>
-  <button onclick="showTab('log', this)">Changelog &amp; Ledger</button>
+<nav class="tabs" aria-label="Company Components">
+  <button class="active" onclick="showComponent('retail', this)">Retail Shops</button>
+  <button onclick="showComponent('farms', this)">Farms</button>
+  <button onclick="showComponent('livestock', this)">Livestock</button>
+  <button onclick="showComponent('manufacturing', this)">Manufacturing</button>
+  <button onclick="showComponent('mining', this)">Mining</button>
+  <button onclick="showComponent('markets', this)">Markets</button>
+  <button onclick="showComponent('research', this)">Research Tree</button>
+  <button onclick="showComponent('map', this)">Map</button>
+  <button onclick="showComponent('saveload', this)">Save / Load</button>
+  <button onclick="showComponent('log', this)">Ledger</button>
 </nav>
 
-<section id="tab-map" class="tab-panel active">
-  <div class="grid-2">
-    <div class="card">
-      <h2>US Hub Map <span class="muted">Pick a city before building • 3+ units/city = Shared Services Hub</span></h2>
-      <svg class="us-map" viewBox="0 0 960 560" aria-label="United States Map">
-        <!-- Subtle graticule lines -->
-        <g stroke="#182433" stroke-width="1">
-          <line x1="0" y1="140" x2="960" y2="140" /><line x1="0" y1="280" x2="960" y2="280" /><line x1="0" y1="420" x2="960" y2="420" />
-          <line x1="240" y1="0" x2="240" y2="560" /><line x1="480" y1="0" x2="480" y2="560" /><line x1="720" y1="0" x2="720" y2="560" />
-        </g>
-        <!-- Contiguous US outline (Pacific NW, CA coast, Baja border, Gulf, FL peninsula, Atlantic, NE, Great Lakes, N border) -->
-        <path d="
-          M 118,92 L 178,98 L 210,104 L 312,110 L 420,114 L 542,116 L 605,126 L 642,158 L 682,172
-          L 744,178 L 788,154 L 836,136 L 866,148 L 886,174 L 856,204 L 838,228 L 816,254
-          L 794,284 L 762,318 L 758,354 L 788,392 L 824,442 L 838,488 L 816,512 L 792,494
-          L 772,452 L 744,424 L 694,426 L 644,432 L 598,454 L 566,492 L 538,476 L 518,434
-          L 474,424 L 424,418 L 368,396 L 318,376 L 266,356 L 220,342 L 176,338 L 146,312
-          L 124,264 L 106,214 L 112,162 Z"
-          fill="#172433" stroke="#3b526b" stroke-width="2.2" stroke-linejoin="round" />
-        <!-- Key regional borders (Texas panhandle, Great Lakes cutout, Florida panhandle) -->
-        <path d="M 542,116 L 552,158 L 592,188 L 646,192 L 692,218 L 732,216" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
-        <path d="M 420,114 L 422,276 L 542,282 L 546,356 L 474,424" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
-        <path d="M 210,104 L 226,258 L 348,266 L 348,388" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
-        <!-- Alaska inset -->
-        <g transform="translate(26,435) scale(0.55)">
-          <rect x="0" y="0" width="210" height="175" rx="8" fill="#121c27" stroke="#2b3d52" />
-          <path d="M 22,120 L 42,74 L 84,38 L 138,44 L 166,78 L 194,118 L 154,132 L 112,116 L 62,134 Z" fill="#172433" stroke="#3b526b" stroke-width="2" />
-          <text x="10" y="164" fill="#8b9bb0" font-size="18">AK (Inset)</text>
-        </g>
-        <!-- Hawaii inset -->
-        <g transform="translate(245,485) scale(0.55)">
-          <rect x="0" y="0" width="140" height="85" rx="8" fill="#121c27" stroke="#2b3d52" />
-          <circle cx="30" cy="52" r="7" fill="#3b526b" /><circle cx="58" cy="44" r="9" fill="#3b526b" /><circle cx="98" cy="30" r="13" fill="#3b526b" />
-          <text x="12" y="76" fill="#8b9bb0" font-size="18">HI (Inset)</text>
-        </g>
-        <g id="map-cities"></g>
-      </svg>
-      <div id="unlock-ladder" class="form-row" style="margin-top:10px;"></div>
-    </div>
-    <div class="card">
-      <h2>City Competition &amp; Shared Services</h2>
-      <div id="city-market-panel"></div>
-    </div>
-  </div>
+<section id="component-stage" class="card">
+  <h2 id="component-title">Add Retail Shops to My Company</h2>
+  <div id="component-body"></div>
 </section>
 
-<section id="tab-lab" class="tab-panel">
-  <div class="card">
-    <h2>Active R&amp;D Laboratory &amp; Compute Cluster <span id="lab-stats" class="muted"></span></h2>
-    <div id="active-project-panel"></div>
-    <div id="shared-services-panel" style="margin-top:10px; font-size:0.8rem;"></div>
-    <div class="form-row" style="margin-top:10px;">
-      <button onclick="upgradeLab()">Upgrade Lab (+Speed)</button>
-      <button onclick="hireScientist()">Hire +3 Scientists ($15k)</button>
-      <button id="btn-compute" class="primary" onclick="upgradeComputeCluster()">Upgrade Compute Cluster</button>
-    </div>
+<section id="my-company-card" class="card">
+  <h2>My Company <span id="company-summary" class="muted"></span></h2>
+  <div class="sub-grid" style="margin-bottom:12px;">
+    <div class="sub-card"><h3>Shops</h3><div id="co-shops" class="muted"></div></div>
+    <div class="sub-card"><h3>Farms</h3><div id="co-farms" class="muted"></div></div>
+    <div class="sub-card"><h3>Livestock</h3><div id="co-livestock" class="muted"></div></div>
+    <div class="sub-card"><h3>Manufacturing</h3><div id="co-manufacturing" class="muted"></div></div>
+    <div class="sub-card"><h3>Mines</h3><div id="co-mining" class="muted"></div></div>
   </div>
-  <div class="grid-2">
-    <div class="card">
-      <h2>Factory Tech (Virtonomics-Style) <span class="muted">Speeds up factory output &amp; raises Q cap</span></h2>
-      <div id="lab-factory-grid" class="sub-grid"></div>
-    </div>
-    <div class="card">
-      <h2>Goods Quality R&amp;D (Ticarium-Style) <span class="muted">Boosts SKU Q sold &amp; price cap</span></h2>
-      <div id="lab-goods-grid" class="sub-grid"></div>
-    </div>
-  </div>
-</section>
 
-<section id="tab-retail" class="tab-panel">
-  <div class="card"><h2>Build Retail Store (Ascending Expense)</h2><div id="build-retail" class="sub-grid"></div></div>
-  <div class="card"><h2>Your Retail Stores (Per-SKU Demand &amp; Elasticity)</h2><div id="list-retail" class="sub-grid"></div></div>
-</section>
-<section id="tab-farms" class="tab-panel">
-  <div class="card"><h2>Build Farm / Forestry</h2><div id="build-farms" class="sub-grid"></div></div>
-  <div class="card"><h2>Your Active Farms</h2><div id="list-farms" class="sub-grid"></div></div>
-</section>
-<section id="tab-livestock" class="tab-panel">
-  <div class="card"><h2>Build Livestock Ranch</h2><div id="build-livestock" class="sub-grid"></div></div>
-  <div class="card"><h2>Your Active Livestock Ranches</h2><div id="list-livestock" class="sub-grid"></div></div>
-</section>
-<section id="tab-manufacturing" class="tab-panel">
-  <div class="card"><h2>Build Manufacturing Plant</h2><div id="build-manufacturing" class="sub-grid"></div></div>
-  <div class="card"><h2>Your Active Manufacturing Plants</h2><div id="list-manufacturing" class="sub-grid"></div></div>
-</section>
-<section id="tab-mining" class="tab-panel">
-  <div class="card"><h2>Build Mine / Extraction Rig</h2><div id="build-mining" class="sub-grid"></div></div>
-  <div class="card"><h2>Your Active Mines &amp; Rigs</h2><div id="list-mining" class="sub-grid"></div></div>
-</section>
-
-<section id="tab-warehouse" class="tab-panel">
-  <div class="card">
-    <h2>Internal Buffer Warehouse &amp; Dynamic Spot Market</h2>
-    <p class="muted" style="margin-bottom:8px;">Factories pull from your warehouse first (lower internal freight) and fall back to the spot market when empty.</p>
+  <div class="card" style="margin-bottom:12px; background:var(--panel-alt);">
+    <h2>Warehouse &amp; City Goods Stats <span id="warehouse-city-label" class="muted"></span></h2>
+    <div class="form-row" style="margin-bottom:8px;">
+      <label class="muted" for="warehouse-city-select">Warehouse City:</label>
+      <select id="warehouse-city-select" onchange="setWarehouseCity(this.value)" style="background:#0f1419;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 8px;"></select>
+    </div>
     <table>
-      <thead><tr><th>Good</th><th>Stage</th><th>Stock</th><th>Inherited Q</th><th>Spot Price</th><th>BOM Inputs</th><th>Action</th></tr></thead>
-      <tbody id="warehouse-table"></tbody>
+      <thead>
+        <tr>
+          <th>Good</th><th>Stock</th><th>Q</th><th>Per-SKU Value</th><th>Total Value</th><th>City Demand</th><th>Sell % of Total Value</th>
+        </tr>
+      </thead>
+      <tbody id="warehouse-sku-table"></tbody>
     </table>
   </div>
-</section>
 
-<section id="tab-saveload" class="tab-panel">
-  <div class="grid-2">
-    <div class="card">
-      <h2>Save Slots &amp; Quick Backup</h2>
-      <div id="save-slots-list" class="sub-grid"></div>
-      <div class="form-row" style="margin-top:12px;">
-        <button class="primary" onclick="downloadSaveJSON()">Download JSON Backup</button>
-        <button onclick="document.getElementById('file-import').click()">Import JSON File</button>
-        <input id="file-import" type="file" accept=".json,application/json" style="display:none" onchange="importSaveFile(event)" />
-        <button onclick="resetGame()">Reset to Day 1</button>
-      </div>
-      <div id="saveload-status" class="status-msg"></div>
-    </div>
-    <div class="card">
-      <h2>Raw Save JSON (Copy / Paste)</h2>
-      <textarea id="save-json-box" spellcheck="false"></textarea>
-      <div class="form-row" style="margin-top:8px;">
-        <button onclick="exportToBox()">Refresh JSON</button>
-        <button class="primary" onclick="loadFromBox()">Load JSON from Box</button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="tab-log" class="tab-panel">
-  <div class="card">
-    <h2>Changelog &amp; Audit Notes</h2>
-    <ul style="margin-left:18px; font-size:0.8rem; color:#cbd5e1; margin-bottom:12px;">
-      <li><strong>v0.10.0 (2026-12-27):</strong> Added Google-inspired Lab Compute Cluster, Tata-inspired Hub Shared Services (3+ units/city cuts freight/overhead &amp; boosts retail margin), more accurate contiguous US map with AK/HI insets, restored full Save/Load tab (slots, JSON export/import, copy/paste), and fixed retail cashflow/inventory balance &amp; state migration guards.</li>
-      <li><strong>v0.9.0:</strong> Dual R&amp;D Lab, Quality Inheritance, Internal Buffering &amp; B2B Fallback, Dynamic Input Markets, Per-SKU Demand &amp; Price Elasticity.</li>
-    </ul>
-    <h2>Live Ledger</h2>
-    <div class="log-list" id="event-log"></div>
+  <div class="card" style="margin-bottom:0; background:var(--panel-alt);">
+    <h2>Laboratory (Completed, Active &amp; Bonuses)</h2>
+    <div id="co-lab-summary" style="margin-bottom:8px;"></div>
+    <div id="co-lab-completed" class="goods-pills"></div>
   </div>
 </section>
 
@@ -244,16 +142,45 @@
 <script src="./supply-chain-engine.js"></script>
 <script src="./virto-market-engine.js"></script>
 <script>
-// Accurate relative positions inside contiguous US SVG (960x560)
+const US_MAP_SVG = `
+<svg class="us-map" viewBox="0 0 960 560" aria-label="United States Map">
+  <g stroke="#182433" stroke-width="1">
+    <line x1="0" y1="140" x2="960" y2="140" /><line x1="0" y1="280" x2="960" y2="280" /><line x1="0" y1="420" x2="960" y2="420" />
+    <line x1="240" y1="0" x2="240" y2="560" /><line x1="480" y1="0" x2="480" y2="560" /><line x1="720" y1="0" x2="720" y2="560" />
+  </g>
+  <path d="
+    M 118,92 L 178,98 L 210,104 L 312,110 L 420,114 L 542,116 L 605,126 L 642,158 L 682,172
+    L 744,178 L 788,154 L 836,136 L 866,148 L 886,174 L 856,204 L 838,228 L 816,254
+    L 794,284 L 762,318 L 758,354 L 788,392 L 824,442 L 838,488 L 816,512 L 792,494
+    L 772,452 L 744,424 L 694,426 L 644,432 L 598,454 L 566,492 L 538,476 L 518,434
+    L 474,424 L 424,418 L 368,396 L 318,376 L 266,356 L 220,342 L 176,338 L 146,312
+    L 124,264 L 106,214 L 112,162 Z"
+    fill="#172433" stroke="#3b526b" stroke-width="2.2" stroke-linejoin="round" />
+  <path d="M 542,116 L 552,158 L 592,188 L 646,192 L 692,218 L 732,216" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
+  <path d="M 420,114 L 422,276 L 542,282 L 546,356 L 474,424" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
+  <path d="M 210,104 L 226,258 L 348,266 L 348,388" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
+  <g transform="translate(26,435) scale(0.55)">
+    <rect x="0" y="0" width="210" height="175" rx="8" fill="#121c27" stroke="#2b3d52" />
+    <path d="M 22,120 L 42,74 L 84,38 L 138,44 L 166,78 L 194,118 L 154,132 L 112,116 L 62,134 Z" fill="#172433" stroke="#3b526b" stroke-width="2" />
+    <text x="10" y="164" fill="#8b9bb0" font-size="18">AK</text>
+  </g>
+  <g transform="translate(245,485) scale(0.55)">
+    <rect x="0" y="0" width="140" height="85" rx="8" fill="#121c27" stroke="#2b3d52" />
+    <circle cx="30" cy="52" r="7" fill="#3b526b" /><circle cx="58" cy="44" r="9" fill="#3b526b" /><circle cx="98" cy="30" r="13" fill="#3b526b" />
+    <text x="12" y="76" fill="#8b9bb0" font-size="18">HI</text>
+  </g>
+  <g id="map-cities"></g>
+</svg>`;
+
 const CITIES = [
-  { id: "nyc", name: "New York",      x: 822, y: 205, wealth: 1.35, demandBase: 14000 },
-  { id: "atl", name: "Atlanta",       x: 726, y: 356, wealth: 1.00, demandBase: 9500 },
-  { id: "mia", name: "Miami",         x: 794, y: 472, wealth: 1.12, demandBase: 9000 },
-  { id: "chi", name: "Chicago",       x: 642, y: 212, wealth: 1.10, demandBase: 11000 },
-  { id: "dal", name: "Dallas",        x: 518, y: 382, wealth: 1.05, demandBase: 10500 },
-  { id: "den", name: "Denver",        x: 382, y: 266, wealth: 1.08, demandBase: 7200 },
-  { id: "lax", name: "Los Angeles",   x: 162, y: 318, wealth: 1.25, demandBase: 13000 },
-  { id: "sea", name: "Seattle",       x: 162, y: 128, wealth: 1.22, demandBase: 7800 }
+  { id: "nyc", name: "New York",    x: 822, y: 205, wealth: 1.35, demandBase: 14000 },
+  { id: "atl", name: "Atlanta",     x: 726, y: 356, wealth: 1.00, demandBase: 9500 },
+  { id: "mia", name: "Miami",       x: 794, y: 472, wealth: 1.12, demandBase: 9000 },
+  { id: "chi", name: "Chicago",     x: 642, y: 212, wealth: 1.10, demandBase: 11000 },
+  { id: "dal", name: "Dallas",      x: 518, y: 382, wealth: 1.05, demandBase: 10500 },
+  { id: "den", name: "Denver",      x: 382, y: 266, wealth: 1.08, demandBase: 7200 },
+  { id: "lax", name: "Los Angeles", x: 162, y: 318, wealth: 1.25, demandBase: 13000 },
+  { id: "sea", name: "Seattle",     x: 162, y: 128, wealth: 1.22, demandBase: 7800 }
 ];
 
 const RETAIL_SKUS = {
@@ -269,23 +196,26 @@ const RETAIL_SKUS = {
   retail_luxury:      ["jewelry"]
 };
 
-const STORAGE_KEY = "sovereign_holding_v010";
+const STORAGE_KEY = "sovereign_holding_v011";
 const SLOT_PREFIX = "sovereign_holding_slot_";
+let activeComponent = "retail";
 
 function makeDefaultState() {
-  const inv = {}, invQ = {}, comm = {};
+  const inv = {}, invQ = {}, comm = {}, skuVal = {};
   for (const [id, r] of Object.entries(RECIPES_CATALOG)) {
-    inv[id] = 0; invQ[id] = r.npcQ || 10; comm[id] = { price: r.basePrice, prev: r.basePrice };
+    inv[id] = 0; invQ[id] = r.npcQ || 10; comm[id] = { price: r.basePrice, prev: r.basePrice }; skuVal[id] = 0;
   }
   return {
-    version: "0.10.0",
-    day: 1, lastTickMs: Date.now(), cash: 250000, unlockedTier: 1, selectedCityId: "dal",
-    marketingBudget: 0, inventory: inv, inventoryQuality: invQ, commodities: comm, marketPressure: {},
+    version: "0.11.0",
+    day: 1, lastTickMs: Date.now(), cash: 250000, unlockedTier: 1,
+    selectedCityId: "dal", warehouseCityId: "dal",
+    marketingBudget: 0, inventory: inv, inventoryQuality: invQ, skuValuation: skuVal,
+    commodities: comm, marketPressure: {},
     lab: LAB_RD_ENGINE.defaultLabState(),
     subsidiaries: [
       { id: "sub-1", name: "Dallas Grocery Store", sector: "retail_grocery", cityId: "dal", priceMult: 1.0, pendingItems: 0, lastProfit: 0 }
     ],
-    logs: [{ day: 1, type: "system", text: "v0.10.0 initialized with Compute Cluster, Shared Services & Save/Load." }]
+    logs: [{ day: 1, type: "system", text: "v0.11.0 initialized with Top Component Bar, My Company hub & Per-SKU Valuation." }]
   };
 }
 
@@ -296,8 +226,10 @@ function normalizeState(raw) {
   s.cash = Number.isFinite(Number(s.cash)) ? Number(s.cash) : 250000;
   s.day = Number.isFinite(Number(s.day)) ? Number(s.day) : 1;
   s.unlockedTier = Math.max(1, Math.min(5, Number(s.unlockedTier) || 1));
+  s.warehouseCityId = CITIES.some(c => c.id === s.warehouseCityId) ? s.warehouseCityId : (s.selectedCityId || "dal");
   s.inventory = { ...base.inventory, ...(raw.inventory || {}) };
   s.inventoryQuality = { ...base.inventoryQuality, ...(raw.inventoryQuality || {}) };
+  s.skuValuation = { ...base.skuValuation, ...(raw.skuValuation || {}) };
   s.commodities = { ...base.commodities, ...(raw.commodities || {}) };
   s.marketPressure = { ...(raw.marketPressure || {}) };
   s.subsidiaries = Array.isArray(raw.subsidiaries) && raw.subsidiaries.length ? raw.subsidiaries : base.subsidiaries;
@@ -306,13 +238,26 @@ function normalizeState(raw) {
   return s;
 }
 
-let state = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem("sovereign_holding_v09") || "null"));
+let state = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem("sovereign_holding_v010") || "null"));
 function fmt(n) { return (n < 0 ? "-" : "") + "$" + Math.abs(Math.round(n)).toLocaleString(); }
 function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
 function addLog(type, text) { state.logs.unshift({ day: Math.floor(state.day), type, text }); if (state.logs.length > 80) state.logs.pop(); }
 function setSaveStatus(msg, isErr = false) {
   const el = document.getElementById("saveload-status");
   if (el) { el.textContent = msg; el.style.color = isErr ? "var(--red)" : "var(--green)"; }
+}
+
+function showComponent(comp, btn) {
+  activeComponent = comp;
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+  btn?.classList.add("active");
+  renderAll();
+}
+
+function setWarehouseCity(cityId) {
+  state.warehouseCityId = cityId;
+  save();
+  renderAll();
 }
 
 function settleMinutes(minutes) {
@@ -348,6 +293,9 @@ function settleMinutes(minutes) {
         const avail = Math.max(0, state.inventory[primaryGood] || 0);
         const fromBuf = Math.min(avail, sold);
         const fromB2B = Math.max(0, sold - fromBuf);
+        if (avail > 0 && fromBuf > 0) {
+          state.skuValuation[primaryGood] = Math.max(0, (state.skuValuation[primaryGood] || 0) * (1 - fromBuf / avail));
+        }
         state.inventory[primaryGood] = avail - fromBuf;
         const retailPrice = spot * (1.48 + shared.retailMarginBonus) * (sub.priceMult || 1.0);
         const rev = sold * retailPrice;
@@ -368,6 +316,8 @@ function settleMinutes(minutes) {
         const q = SUPPLY_CHAIN_ENGINE.computeProducedQuality(outGood, sub.sector, state, RECIPES_CATALOG, LAB_RD_ENGINE);
         state.inventory[outGood] = (state.inventory[outGood] || 0) + made;
         state.inventoryQuality[outGood] = q;
+        const val = SUPPLY_CHAIN_ENGINE.getSkuValuation(outGood, state, RECIPES_CATALOG);
+        state.skuValuation[outGood] = val.totalValue;
         state.marketPressure[outGood] = (state.marketPressure[outGood] || 0) - made * 0.001;
         totalNet -= (res.totalCost + res.freightCost);
         sub.lastProfit = (sub.lastProfit || 0) - (res.totalCost + res.freightCost);
@@ -389,15 +339,8 @@ function liveTick() {
 }
 function simStepMinutes(m) { settleMinutes(m); state.lastTickMs = Date.now(); save(); renderAll(); }
 function resetGame() {
-  if (!confirm("Reset v0.10.0 to Day 1?")) return;
+  if (!confirm("Reset v0.11.0 to Day 1?")) return;
   state = makeDefaultState(); save(); renderAll(); setSaveStatus("Reset to Day 1.");
-}
-function showTab(id, btn) {
-  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-  document.getElementById("tab-" + id)?.classList.add("active");
-  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
-  btn?.classList.add("active");
-  if (id === "saveload") exportToBox();
 }
 function unlockTier(tier) {
   const t = INDUSTRIES_CATALOG.unlockLadder.find(x => x.tier === tier);
@@ -412,10 +355,6 @@ function buySector(id) {
   state.cash -= sec.cost;
   state.subsidiaries.push({ id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: id, cityId: city.id, priceMult: 1.0, pendingItems: 0, lastProfit: 0 });
   addLog("build", `Built ${city.name} ${sec.label} (${fmt(sec.cost)})`); save(); renderAll();
-}
-function adjPrice(subId, d) {
-  const s = state.subsidiaries.find(x => x.id === subId);
-  if (s) { s.priceMult = Math.max(0.6, Math.min(2.8, Number(((s.priceMult || 1) + d).toFixed(2)))); save(); renderAll(); }
 }
 function startLab(kind, targetId) {
   const res = LAB_RD_ENGINE.startProject(state, kind, targetId);
@@ -440,24 +379,16 @@ function upgradeComputeCluster() {
   state.cash -= cost; state.lab.computeClusterLevel = (state.lab.computeClusterLevel || 0) + 1;
   addLog("Compute", `Upgraded R&D Compute Cluster to Lvl ${state.lab.computeClusterLevel}`); save(); renderAll();
 }
-function sellSurplus(goodId, qty) {
-  const avail = Math.floor(state.inventory[goodId] || 0);
-  const amt = Math.min(avail, qty);
-  if (amt <= 0) return;
-  const price = state.commodities[goodId]?.price || RECIPES_CATALOG[goodId].basePrice;
-  state.inventory[goodId] -= amt;
-  state.cash += amt * price;
-  state.marketPressure[goodId] = (state.marketPressure[goodId] || 0) - amt * 0.004;
-  addLog("market", `Sold ${amt} ${RECIPES_CATALOG[goodId].label} for ${fmt(amt * price)}`);
+function sellSkuPct(goodId, pct) {
+  const res = SUPPLY_CHAIN_ENGINE.sellSkuPercentage(goodId, pct, state, RECIPES_CATALOG);
+  if (!res.ok) return;
+  addLog("market", `Sold ${Math.round(pct * 100)}% of ${RECIPES_CATALOG[goodId].label} for ${fmt(res.payout)}`);
   save(); renderAll();
 }
 
-// Save / Load Handlers
 function quickSaveSlot(slot) {
-  const payload = { savedAt: new Date().toISOString(), state };
-  localStorage.setItem(SLOT_PREFIX + slot, JSON.stringify(payload));
-  setSaveStatus(`Saved Slot ${slot} (Day ${state.day.toFixed(1)}, ${fmt(state.cash)}).`);
-  renderSaveSlots();
+  localStorage.setItem(SLOT_PREFIX + slot, JSON.stringify({ savedAt: new Date().toISOString(), state }));
+  setSaveStatus(`Saved Slot ${slot}.`); renderSaveSlots();
 }
 function loadSaveSlot(slot) {
   const raw = localStorage.getItem(SLOT_PREFIX + slot);
@@ -465,25 +396,16 @@ function loadSaveSlot(slot) {
   try {
     const parsed = JSON.parse(raw);
     state = normalizeState(parsed.state || parsed);
-    save(); renderAll(); exportToBox();
-    setSaveStatus(`Loaded Slot ${slot}.`);
+    save(); renderAll(); exportToBox(); setSaveStatus(`Loaded Slot ${slot}.`);
   } catch { setSaveStatus(`Slot ${slot} corrupted.`, true); }
 }
-function deleteSaveSlot(slot) {
-  localStorage.removeItem(SLOT_PREFIX + slot);
-  renderSaveSlots(); setSaveStatus(`Cleared Slot ${slot}.`);
-}
-function exportToBox() {
-  const box = document.getElementById("save-json-box");
-  if (box) box.value = JSON.stringify(state, null, 2);
-}
+function deleteSaveSlot(slot) { localStorage.removeItem(SLOT_PREFIX + slot); renderSaveSlots(); }
+function exportToBox() { const box = document.getElementById("save-json-box"); if (box) box.value = JSON.stringify(state, null, 2); }
 function loadFromBox() {
   const box = document.getElementById("save-json-box");
   if (!box) return;
-  try {
-    state = normalizeState(JSON.parse(box.value));
-    save(); renderAll(); setSaveStatus("Loaded state from JSON box.");
-  } catch (e) { setSaveStatus("Invalid JSON: " + e.message, true); }
+  try { state = normalizeState(JSON.parse(box.value)); save(); renderAll(); setSaveStatus("Loaded JSON."); }
+  catch (e) { setSaveStatus("Invalid JSON: " + e.message, true); }
 }
 function downloadSaveJSON() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
@@ -491,21 +413,16 @@ function downloadSaveJSON() {
   const a = document.createElement("a");
   a.href = url; a.download = `sovereign-holding-day-${Math.floor(state.day)}.json`;
   a.click(); URL.revokeObjectURL(url);
-  setSaveStatus("Downloaded JSON backup.");
 }
 function importSaveFile(ev) {
   const file = ev.target.files?.[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
-    try {
-      state = normalizeState(JSON.parse(String(reader.result)));
-      save(); renderAll(); exportToBox();
-      setSaveStatus(`Imported ${file.name}.`);
-    } catch { setSaveStatus("Could not parse imported file.", true); }
+    try { state = normalizeState(JSON.parse(String(reader.result))); save(); renderAll(); exportToBox(); setSaveStatus(`Imported ${file.name}.`); }
+    catch { setSaveStatus("Could not parse file.", true); }
   };
-  reader.readAsText(file);
-  ev.target.value = "";
+  reader.readAsText(file); ev.target.value = "";
 }
 function renderSaveSlots() {
   const wrap = document.getElementById("save-slots-list");
@@ -513,45 +430,158 @@ function renderSaveSlots() {
   wrap.innerHTML = [1, 2, 3].map(slot => {
     const raw = localStorage.getItem(SLOT_PREFIX + slot);
     let info = "Empty slot";
-    if (raw) {
-      try {
-        const p = JSON.parse(raw);
-        const st = p.state || p;
-        info = `Day ${Number(st.day || 1).toFixed(1)} • ${fmt(st.cash || 0)} • ${new Date(p.savedAt || Date.now()).toLocaleTimeString()}`;
-      } catch { info = "Corrupted slot"; }
-    }
-    return `<div class="sub-card"><h3>Slot ${slot} <span class="badge">${raw ? 'Saved' : 'Empty'}</span></h3><div class="muted">${info}</div><div class="form-row" style="margin-top:8px;"><button class="primary" onclick="quickSaveSlot(${slot})">Save</button><button ${!raw?'disabled':''} onclick="loadSaveSlot(${slot})">Load</button><button ${!raw?'disabled':''} onclick="deleteSaveSlot(${slot})">Clear</button></div></div>`;
+    if (raw) { try { const p = JSON.parse(raw); const st = p.state || p; info = `Day ${Number(st.day || 1).toFixed(1)} • ${fmt(st.cash || 0)}`; } catch { info = "Corrupted"; } }
+    return `<div class="sub-card"><h3>Slot ${slot}</h3><div class="muted">${info}</div><div class="form-row" style="margin-top:8px;"><button class="primary" onclick="quickSaveSlot(${slot})">Save</button><button ${!raw?'disabled':''} onclick="loadSaveSlot(${slot})">Load</button><button ${!raw?'disabled':''} onclick="deleteSaveSlot(${slot})">Clear</button></div></div>`;
   }).join("");
 }
 
-function renderCatalog(cat) {
-  const items = Object.entries(INDUSTRIES_CATALOG.sectors).filter(([k, v]) => k !== "retail" && v.category === cat).map(([, v]) => v).sort((a, b) => a.cost - b.cost);
+function renderComponentStage() {
+  const titleEl = document.getElementById("component-title");
+  const bodyEl = document.getElementById("component-body");
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
-  document.getElementById("build-" + cat).innerHTML = items.map(sec => {
-    const locked = sec.unlockTier > state.unlockedTier;
-    const pills = (sec.goodsSold || []).map(g => `<span class="pill">${g}</span>`).join("");
-    const speed = LAB_RD_ENGINE.getFactorySpeedMult(sec.id, state);
-    return `<div class="sub-card"><h3>${sec.label} <span class="badge">${fmt(sec.cost)}</span></h3><div class="muted">${sec.desc || ""}</div><div class="goods-pills">${pills}</div><div class="muted">Tier ${sec.unlockTier} • Speed: ${speed.toFixed(2)}x • Out: ${Math.round(sec.dailyOutput * speed)}/d</div><button style="margin-top:6px;" ${locked || state.cash < sec.cost ? 'disabled' : 'class="primary"'} onclick="buySector('${sec.id}')">${locked ? 'Unlock T' + sec.unlockTier : 'Build in ' + city.name}</button></div>`;
+
+  if (["retail", "farms", "livestock", "manufacturing", "mining"].includes(activeComponent)) {
+    const labels = { retail: "Retail Shops", farms: "Farms", livestock: "Livestock", manufacturing: "Manufacturing", mining: "Mining" };
+    titleEl.textContent = `Add ${labels[activeComponent]} to My Company (City: ${city.name})`;
+    const items = Object.entries(INDUSTRIES_CATALOG.sectors)
+      .filter(([k, v]) => k !== "retail" && v.category === activeComponent)
+      .map(([, v]) => v).sort((a, b) => a.cost - b.cost);
+    bodyEl.innerHTML = `<div class="sub-grid">${items.map(sec => {
+      const locked = sec.unlockTier > state.unlockedTier;
+      return `<div class="sub-card"><h3>${sec.label} <span class="badge">${fmt(sec.cost)}</span></h3><div class="muted">${sec.desc || ""}</div><button style="margin-top:8px;" ${locked || state.cash < sec.cost ? 'disabled' : 'class="primary"'} onclick="buySector('${sec.id}')">${locked ? 'Unlock T' + sec.unlockTier : 'Add to ' + city.name}</button></div>`;
+    }).join("")}</div>`;
+    return;
+  }
+
+  if (activeComponent === "markets") {
+    titleEl.textContent = "Markets — City Statistics (No Numeric Map Overlays)";
+    bodyEl.innerHTML = `<table><thead><tr><th>City</th><th>Wealth Index</th><th>Demand Tier</th><th>Active Hubs</th></tr></thead><tbody>${
+      CITIES.map(c => {
+        const mkt = VIRTO_MARKET_ENGINE.getCityMarketBreakdown(c, state, INDUSTRIES_CATALOG);
+        const units = state.subsidiaries.filter(s => s.cityId === c.id).length;
+        const tierLabel = mkt.remainingDemand > 5000 ? "High Headroom" : mkt.remainingDemand > 1500 ? "Balanced" : "Contested";
+        return `<tr><td><strong>${c.name}</strong></td><td>${c.wealth.toFixed(2)}x</td><td>${tierLabel}</td><td>${units >= 3 ? "Shared Hub" : units > 0 ? "Active" : "Open"}</td></tr>`;
+      }).join("")
+    }</tbody></table>`;
+    return;
+  }
+
+  if (activeComponent === "research") {
+    titleEl.textContent = "Research Tree — Factory Tech & Goods Quality";
+    const p = state.lab.activeProject;
+    const cLvl = state.lab.computeClusterLevel || 0;
+    const cCost = LAB_RD_ENGINE.getComputeClusterCost(cLvl);
+    const factoryIds = ["farming", "livestock", "food_plant", "sawmill_furniture", "textile_mill", "manufacturing", "oil_refinery", "electronics_fab", "auto_plant", "mining"];
+    const keyGoods = ["bread", "packaged_food", "clothing", "furniture", "tools", "medicines", "smartphones", "cars", "jewelry", "steel", "chips", "fuel"];
+    bodyEl.innerHTML = `
+      <div class="form-row" style="margin-bottom:10px;">
+        <button onclick="upgradeLab()">Upgrade Lab (${fmt(40000 * state.lab.labLevel)})</button>
+        <button onclick="hireScientist()">Hire +3 Scientists ($15,000)</button>
+        <button class="primary" ${state.cash < cCost ? 'disabled' : ''} onclick="upgradeComputeCluster()">Compute Cluster Lvl ${cLvl + 1} (${fmt(cCost)})</button>
+      </div>
+      <div class="grid-2">
+        <div><h3 style="margin-bottom:6px;">Factory Tech</h3><div class="sub-grid">${factoryIds.map(id => {
+          const lvl = state.lab.factoryTech[id] || 0, cost = LAB_RD_ENGINE.getProjectCost("factory", lvl);
+          const gate = lvl + 1 >= 5 && !LAB_RD_ENGINE.hasMatchingUnit(id, state);
+          return `<div class="sub-card"><h3>${INDUSTRIES_CATALOG.sectors[id]?.label || id} <span class="badge">T${lvl}</span></h3><div class="muted">Speed ${LAB_RD_ENGINE.getFactorySpeedMult(id,state).toFixed(2)}x • Cap ${LAB_RD_ENGINE.getFactoryQualityCap(id,state).toFixed(0)}%</div><button style="margin-top:6px;" ${p||gate||state.cash<cost?'disabled':'class="primary"'} onclick="startLab('factory','${id}')">${gate?'Need Live Unit':'Research ('+fmt(cost)+')'}</button></div>`;
+        }).join("")}</div></div>
+        <div><h3 style="margin-bottom:6px;">Goods Quality</h3><div class="sub-grid">${keyGoods.map(id => {
+          const r = RECIPES_CATALOG[id], lvl = state.lab.goodsQuality[id] || 0, cost = LAB_RD_ENGINE.getProjectCost("good", lvl);
+          return `<div class="sub-card"><h3>${r.label} <span class="badge">Q+${LAB_RD_ENGINE.getGoodQualityBonus(id,state).toFixed(1)}%</span></h3><div class="muted">Price Cap ${LAB_RD_ENGINE.getGoodPriceCapMult(id,state).toFixed(2)}x</div><button style="margin-top:6px;" ${p||state.cash<cost?'disabled':'class="primary"'} onclick="startLab('good','${id}')">Research (${fmt(cost)})</button></div>`;
+        }).join("")}</div></div>
+      </div>`;
+    return;
+  }
+
+  if (activeComponent === "map") {
+    titleEl.textContent = "USA Map — Select City for New Units & Warehouse";
+    bodyEl.innerHTML = `${US_MAP_SVG}<div id="unlock-ladder" class="form-row" style="margin-top:10px;"></div>`;
+    const g = document.getElementById("map-cities");
+    for (const c of CITIES) {
+      const isSelected = c.id === state.selectedCityId;
+      const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      node.setAttribute("class", "city-node");
+      node.onclick = () => { state.selectedCityId = c.id; save(); renderAll(); };
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("cx", c.x); circle.setAttribute("cy", c.y); circle.setAttribute("r", isSelected ? 11 : 7);
+      circle.setAttribute("fill", isSelected ? "#38bdf8" : "#34d399");
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("x", c.x + 13); txt.setAttribute("y", c.y + 4);
+      txt.textContent = c.name;
+      node.appendChild(circle); node.appendChild(txt); g.appendChild(node);
+    }
+    document.getElementById("unlock-ladder").innerHTML = INDUSTRIES_CATALOG.unlockLadder.map(t => {
+      const un = state.unlockedTier >= t.tier, next = t.tier === state.unlockedTier + 1;
+      return `<button class="${un?'active':next&&state.cash>=t.unlockCost?'primary':''}" ${un||!next||state.cash<t.unlockCost?'disabled':''} onclick="unlockTier(${t.tier})">T${t.tier}: ${t.label} ${un?'✓':'('+fmt(t.unlockCost)+')'}</button>`;
+    }).join("");
+    return;
+  }
+
+  if (activeComponent === "saveload") {
+    titleEl.textContent = "Save / Load Manager";
+    bodyEl.innerHTML = `<div class="grid-2"><div><div id="save-slots-list" class="sub-grid"></div><div class="form-row" style="margin-top:10px;"><button class="primary" onclick="downloadSaveJSON()">Download JSON</button><button onclick="document.getElementById('file-import').click()">Import JSON</button><input id="file-import" type="file" accept=".json,application/json" style="display:none" onchange="importSaveFile(event)" /><button onclick="resetGame()">Reset</button></div><div id="saveload-status" class="status-msg"></div></div><div><textarea id="save-json-box" spellcheck="false"></textarea><div class="form-row" style="margin-top:6px;"><button onclick="exportToBox()">Refresh</button><button class="primary" onclick="loadFromBox()">Load JSON</button></div></div></div>`;
+    renderSaveSlots(); exportToBox();
+    return;
+  }
+
+  titleEl.textContent = "Ledger & Changelog";
+  bodyEl.innerHTML = `<div class="log-list">${state.logs.map(l => `<div class="log-entry"><span>D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`).join("")}</div>`;
+}
+
+function renderMyCompany() {
+  const cats = ["retail", "farms", "livestock", "manufacturing", "mining"];
+  const mapIds = { retail: "co-shops", farms: "co-farms", livestock: "co-livestock", manufacturing: "co-manufacturing", mining: "co-mining" };
+  for (const cat of cats) {
+    const units = state.subsidiaries.filter(s => INDUSTRIES_CATALOG.sectors[s.sector]?.category === cat);
+    document.getElementById(mapIds[cat]).innerHTML = units.length
+      ? units.map(u => `<div>• ${u.name}</div>`).join("")
+      : "None owned yet";
+  }
+
+  const sel = document.getElementById("warehouse-city-select");
+  if (sel) {
+    sel.innerHTML = CITIES.map(c => `<option value="${c.id}" ${c.id === state.warehouseCityId ? "selected" : ""}>${c.name}</option>`).join("");
+  }
+  const whCity = CITIES.find(c => c.id === state.warehouseCityId) || CITIES[0];
+  const mkt = VIRTO_MARKET_ENGINE.getCityMarketBreakdown(whCity, state, INDUSTRIES_CATALOG);
+  document.getElementById("warehouse-city-label").textContent = `Located in ${whCity.name}`;
+
+  document.getElementById("warehouse-sku-table").innerHTML = Object.values(RECIPES_CATALOG).map(r => {
+    const val = SUPPLY_CHAIN_ENGINE.getSkuValuation(r.id, state, RECIPES_CATALOG);
+    const hasStock = val.qty > 0.01;
+    const cityDemand = Math.round(mkt.totalDemand * (0.04 + (r.stage === 1 ? 0.06 : 0.02)));
+    return `<tr>
+      <td>${r.label}</td>
+      <td>${val.qty.toFixed(1)}</td>
+      <td>${val.quality.toFixed(1)}%</td>
+      <td>$${val.unitValue.toFixed(2)}</td>
+      <td><strong>${fmt(val.totalValue)}</strong></td>
+      <td class="muted">${cityDemand.toLocaleString()}/d</td>
+      <td>
+        <div class="form-row">
+          <button ${!hasStock?'disabled':''} onclick="sellSkuPct('${r.id}',0.25)">25%</button>
+          <button ${!hasStock?'disabled':''} onclick="sellSkuPct('${r.id}',0.50)">50%</button>
+          <button ${!hasStock?'disabled':''} onclick="sellSkuPct('${r.id}',1.00)">100%</button>
+        </div>
+      </td>
+    </tr>`;
   }).join("");
 
-  const active = state.subsidiaries.filter(s => INDUSTRIES_CATALOG.sectors[s.sector]?.category === cat);
-  document.getElementById("list-" + cat).innerHTML = active.length ? active.map(s => {
-    const sec = INDUSTRIES_CATALOG.sectors[s.sector];
-    const outGood = SECTOR_OUTPUTS[s.sector];
-    const pct = Math.min(100, Math.round((s.pendingItems || 0) * 100));
-    const info = cat === "retail"
-      ? `SKUs: ${(RETAIL_SKUS[s.sector] || []).join(", ")} • Price: ${(s.priceMult || 1).toFixed(2)}x`
-      : `Produces: ${RECIPES_CATALOG[outGood]?.label || outGood} • Q: ${(state.inventoryQuality[outGood] || 10).toFixed(1)}%`;
-    return `<div class="sub-card"><h3>${s.name} <span class="badge">${pct}%</span></h3><div class="muted">${info}</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>${cat === 'retail' ? `<div class="form-row"><button onclick="adjPrice('${s.id}',-0.05)">-5% Price</button><button onclick="adjPrice('${s.id}',0.05)">+5% Price</button></div>` : ''}</div>`;
-  }).join("") : `<div class="muted">No active units yet.</div>`;
+  const p = state.lab.activeProject;
+  const shared = LAB_RD_ENGINE.getSharedServicesSummary(state);
+  const completedFactory = Object.entries(state.lab.factoryTech || {}).filter(([, v]) => v > 0).map(([k, v]) => `<span class="pill">Factory ${k} T${v}</span>`);
+  const completedGoods = Object.entries(state.lab.goodsQuality || {}).filter(([, v]) => v > 0).map(([k, v]) => `<span class="pill">SKU ${k} Q+${(v*3.5).toFixed(1)}%</span>`);
+  document.getElementById("co-lab-summary").innerHTML = `
+    <div><strong>Active Research:</strong> ${p ? `${p.kind} → ${p.targetId} Lvl ${p.targetLvl} (${Math.round(p.progress)}%, ${LAB_RD_ENGINE.getStageLabel(p.stage)})` : "Idle"}</div>
+    <div class="muted">Bonuses: Compute ${LAB_RD_ENGINE.getComputeSpeedMult(state).toFixed(2)}x • Hub Overhead -${Math.round(shared.overheadDiscount*100)}% • Retail Margin +${Math.round(shared.retailMarginBonus*100)}%</div>`;
+  document.getElementById("co-lab-completed").innerHTML = (completedFactory.concat(completedGoods)).join("") || `<span class="muted">No completed research yet.</span>`;
 }
 
 function renderAll() {
   const shared = LAB_RD_ENGINE.getSharedServicesSummary(state);
   let ipm = 0;
   for (const s of state.subsidiaries) {
-    const sec = INDUSTRIES_CATALOG.sectors[s.sector];
-    if (sec?.category === "retail") {
+    if (INDUSTRIES_CATALOG.sectors[s.sector]?.category === "retail") {
       const c = CITIES.find(x => x.id === s.cityId) || CITIES[0];
       for (const g of (RETAIL_SKUS[s.sector] || [])) ipm += VIRTO_MARKET_ENGINE.getSkuSalesPerMin(s, g, c, state, RECIPES_CATALOG, LAB_RD_ENGINE).itemsPerMin;
     }
@@ -564,65 +594,10 @@ function renderAll() {
   document.getElementById("kpi-hubs").textContent = String(shared.hubCount);
   const p = state.lab.activeProject;
   document.getElementById("kpi-lab").textContent = p ? `${p.targetId} ${Math.round(p.progress)}%` : "Idle";
+  document.getElementById("company-summary").textContent = `${state.subsidiaries.length} active units • ${shared.hubCount} hubs`;
 
-  const g = document.getElementById("map-cities"); g.innerHTML = "";
-  for (const c of CITIES) {
-    const owned = state.subsidiaries.filter(s => s.cityId === c.id).length;
-    const isHub = owned >= 3;
-    const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    node.setAttribute("class", "city-node"); node.onclick = () => { state.selectedCityId = c.id; save(); renderAll(); };
-    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    circle.setAttribute("cx", c.x); circle.setAttribute("cy", c.y); circle.setAttribute("r", c.id === state.selectedCityId ? 13 : isHub ? 11 : owned ? 9 : 7);
-    circle.setAttribute("fill", c.id === state.selectedCityId ? "#38bdf8" : isHub ? "#fbbf24" : owned ? "#34d399" : "#64748b");
-    const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    txt.setAttribute("x", c.x + 15); txt.setAttribute("y", c.y + 4);
-    txt.textContent = `${c.name}${owned ? ` (${owned}${isHub ? ' HUB' : ''})` : ''}`;
-    node.appendChild(circle); node.appendChild(txt); g.appendChild(node);
-  }
-  document.getElementById("unlock-ladder").innerHTML = INDUSTRIES_CATALOG.unlockLadder.map(t => {
-    const un = state.unlockedTier >= t.tier, next = t.tier === state.unlockedTier + 1;
-    return `<button class="${un?'active':next&&state.cash>=t.unlockCost?'primary':''}" ${un||!next||state.cash<t.unlockCost?'disabled':''} onclick="unlockTier(${t.tier})">T${t.tier}: ${t.label} ${un?'✓':'('+fmt(t.unlockCost)+')'}</button>`;
-  }).join("");
-  const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
-  const mkt = VIRTO_MARKET_ENGINE.getCityMarketBreakdown(city, state, INDUSTRIES_CATALOG);
-  const cityUnits = state.subsidiaries.filter(s => s.cityId === city.id).length;
-  document.getElementById("city-market-panel").innerHTML = `<div style="margin-bottom:8px;"><strong>${city.name}</strong> • Units: ${cityUnits} ${cityUnits>=3?'<span class="badge">Shared Services Hub</span>':''} • Avg NPC Q: ${mkt.avgNpcQ.toFixed(1)}% • Unmet: <strong class="pos">${mkt.remainingDemand.toLocaleString()}</strong></div><table><thead><tr><th>Competitor</th><th>Sector</th><th>Share</th><th>Price</th><th>Q</th></tr></thead><tbody>${mkt.npcs.map(n=>`<tr><td>${n.name}</td><td>${n.sector}</td><td>${Math.round(n.share*100)}%</td><td>${n.priceMult.toFixed(2)}x</td><td>${n.quality}%</td></tr>`).join("")}</tbody></table>`;
-
-  // Lab & Compute + Shared Services
-  const cLvl = state.lab.computeClusterLevel || 0;
-  const cCost = LAB_RD_ENGINE.getComputeClusterCost(cLvl);
-  document.getElementById("lab-stats").textContent = `Lab Lvl ${state.lab.labLevel} • ${state.lab.scientists} Scientists • Compute Lvl ${cLvl} (${LAB_RD_ENGINE.getComputeSpeedMult(state).toFixed(2)}x) • ${LAB_RD_ENGINE.getProjectSpeedPerMin(state).toFixed(1)}%/min`;
-  const btnCompute = document.getElementById("btn-compute");
-  if (btnCompute) { btnCompute.textContent = `Compute Cluster (${fmt(cCost)})`; btnCompute.disabled = state.cash < cCost; }
-  document.getElementById("active-project-panel").innerHTML = p
-    ? `<div><strong>${p.kind === 'factory' ? 'Factory Tech' : 'Goods Q'}: ${p.targetId} → Lvl ${p.targetLvl}</strong> • <span class="badge">${LAB_RD_ENGINE.getStageLabel(p.stage)}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,p.progress)}%"></div></div>`
-    : `<div class="muted">No active R&amp;D project. Start either a Factory Tech (Virtonomics) or Goods Quality (Ticarium) project below.</div>`;
-  document.getElementById("shared-services-panel").innerHTML = `<strong>Hub Shared Services (Tata-style):</strong> ${shared.hubCount} active hub(s) → -${Math.round(shared.overheadDiscount*100)}% freight/buffer cost, +${Math.round(shared.retailMarginBonus*100)}% retail margin, ${fmt(shared.dailySharedFee)}/day shared fee.`;
-
-  const factoryIds = ["farming", "livestock", "food_plant", "sawmill_furniture", "textile_mill", "manufacturing", "oil_refinery", "electronics_fab", "auto_plant", "mining"];
-  document.getElementById("lab-factory-grid").innerHTML = factoryIds.map(id => {
-    const lvl = state.lab.factoryTech[id] || 0, cost = LAB_RD_ENGINE.getProjectCost("factory", lvl);
-    const gate = lvl + 1 >= 5 && !LAB_RD_ENGINE.hasMatchingUnit(id, state);
-    return `<div class="sub-card"><h3>${INDUSTRIES_CATALOG.sectors[id]?.label || id} <span class="badge">T${lvl}</span></h3><div class="muted">Speed: ${LAB_RD_ENGINE.getFactorySpeedMult(id,state).toFixed(2)}x • Q Cap: ${LAB_RD_ENGINE.getFactoryQualityCap(id,state).toFixed(0)}%</div><button style="margin-top:6px;" ${p||gate||state.cash<cost?'disabled':'class="primary"'} onclick="startLab('factory','${id}')">${gate?'Need Live Unit (T5+)':'Research ('+fmt(cost)+')'}</button></div>`;
-  }).join("");
-
-  const keyGoods = ["bread", "packaged_food", "clothing", "furniture", "tools", "medicines", "smartphones", "cars", "jewelry", "steel", "chips", "fuel"];
-  document.getElementById("lab-goods-grid").innerHTML = keyGoods.map(id => {
-    const r = RECIPES_CATALOG[id], lvl = state.lab.goodsQuality[id] || 0, cost = LAB_RD_ENGINE.getProjectCost("good", lvl);
-    return `<div class="sub-card"><h3>${r.label} <span class="badge">Q+${LAB_RD_ENGINE.getGoodQualityBonus(id,state).toFixed(1)}%</span></h3><div class="muted">Price Cap: ${LAB_RD_ENGINE.getGoodPriceCapMult(id,state).toFixed(2)}x • Stage ${r.stage}</div><button style="margin-top:6px;" ${p||state.cash<cost?'disabled':'class="primary"'} onclick="startLab('good','${id}')">Research Q (${fmt(cost)})</button></div>`;
-  }).join("");
-
-  ["retail", "farms", "livestock", "manufacturing", "mining"].forEach(renderCatalog);
-
-  document.getElementById("warehouse-table").innerHTML = Object.values(RECIPES_CATALOG).map(r => {
-    const stock = Math.floor(state.inventory[r.id] || 0);
-    const bom = Object.entries(r.inputs).map(([k, v]) => `${v} ${k}`).join(", ") || "— (Raw)";
-    const price = state.commodities[r.id]?.price || r.basePrice;
-    return `<tr><td>${r.label}</td><td>S${r.stage}</td><td>${stock}</td><td>${(state.inventoryQuality[r.id]||10).toFixed(1)}%</td><td>$${price.toFixed(2)}</td><td class="muted">${bom}</td><td><button ${stock<10?'disabled':''} onclick="sellSurplus('${r.id}',10)">Sell 10</button></td></tr>`;
-  }).join("");
-
-  renderSaveSlots();
-  document.getElementById("event-log").innerHTML = state.logs.map(l => `<div class="log-entry"><span>D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`).join("");
+  renderComponentStage();
+  renderMyCompany();
 }
 
 setInterval(liveTick, 2000);
