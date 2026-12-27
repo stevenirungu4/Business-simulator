@@ -1,4 +1,4 @@
-const CACHE_NAME = "sovereign-holding-v0.7.0";
+const CACHE_NAME = "sovereign-holding-v0.8.0";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,7 +8,8 @@ const ASSETS = [
   "./research-catalog.js",
   "./supply-chain-engine.js",
   "./population-economy.js",
-  "./hoppean-engine.js"
+  "./hoppean-engine.js",
+  "./virto-market-engine.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -29,7 +30,6 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.url.includes("script.google.com")) return;
-
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).then((res) => {

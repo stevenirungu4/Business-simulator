@@ -1,0 +1,83 @@
+// Pure math Virtonomics-style City Competition & Slow 8-12h Sale Cycle Engine (NO DOM access)
+const VIRTO_MARKET_ENGINE = {
+  npcCompetitorsByCity: {
+    nyc: [
+      { name: "Hudson Retail Group", sector: "retail", share: 0.34, priceMult: 1.05, quality: 12, supply: 4800 },
+      { name: "Empire Foods Co", sector: "food_plant", share: 0.28, priceMult: 1.02, quality: 11, supply: 3900 },
+      { name: "Metro Apparel LLC", sector: "textile_mill", share: 0.22, priceMult: 1.08, quality: 10, supply: 2600 }
+    ],
+    atl: [
+      { name: "Peachtree Mart", sector: "retail", share: 0.38, priceMult: 0.98, quality: 10, supply: 3600 },
+      { name: "Dixie Grain & Feed", sector: "farming", share: 0.31, priceMult: 0.96, quality: 10, supply: 3100 },
+      { name: "Southern Freight Inc", sector: "logistics", share: 0.25, priceMult: 1.00, quality: 11, supply: 2200 }
+    ],
+    mia: [
+      { name: "Suncoast Traders", sector: "retail", share: 0.36, priceMult: 1.03, quality: 11, supply: 3200 },
+      { name: "Atlantic Apparel", sector: "textile_mill", share: 0.29, priceMult: 1.00, quality: 10, supply: 2400 },
+      { name: "Tropic Foods", sector: "food_plant", share: 0.24, priceMult: 0.99, quality: 10, supply: 2100 }
+    ],
+    chi: [
+      { name: "Midwest Steel Works", sector: "manufacturing", share: 0.40, priceMult: 1.01, quality: 12, supply: 4400 },
+      { name: "Lakefront Retail", sector: "retail", share: 0.30, priceMult: 1.00, quality: 10, supply: 3300 },
+      { name: "Prairie Livestock", sector: "livestock", share: 0.26, priceMult: 0.97, quality: 10, supply: 2700 }
+    ],
+    dal: [
+      { name: "Lone Star Grocers", sector: "retail", share: 0.35, priceMult: 0.97, quality: 10, supply: 3700 },
+      { name: "Texas Crude Refining", sector: "oil_refinery", share: 0.33, priceMult: 1.02, quality: 11, supply: 3900 },
+      { name: "Red River Ranch", sector: "livestock", share: 0.24, priceMult: 0.96, quality: 10, supply: 2500 }
+    ],
+    den: [
+      { name: "Front Range Mining", sector: "mining", share: 0.39, priceMult: 0.99, quality: 11, supply: 3100 },
+      { name: "Rockies Outfitters", sector: "retail", share: 0.28, priceMult: 1.01, quality: 10, supply: 2100 },
+      { name: "High Plains Grain", sector: "farming", share: 0.27, priceMult: 0.95, quality: 10, supply: 2300 }
+    ],
+    lax: [
+      { name: "Pacific Electronics", sector: "electronics_fab", share: 0.37, priceMult: 1.06, quality: 13, supply: 4600 },
+      { name: "Westside Department", sector: "retail", share: 0.31, priceMult: 1.04, quality: 11, supply: 4100 },
+      { name: "Golden State Foods", sector: "food_plant", share: 0.23, priceMult: 1.01, quality: 10, supply: 2900 }
+    ],
+    sea: [
+      { name: "Cascade Timber Co", sector: "forestry", share: 0.38, priceMult: 0.98, quality: 11, supply: 2900 },
+      { name: "Sound Tech Retail", sector: "retail", share: 0.30, priceMult: 1.05, quality: 12, supply: 2600 },
+      { name: "Emerald Foods", sector: "food_plant", share: 0.25, priceMult: 1.02, quality: 11, supply: 2100 }
+    ]
+  },
+
+  // Expansive Virtonomics-inspired Research Tree (multi-tier, cross-sector)
+  techTree: {
+    sales_speed:     { label: "Sales Velocity",       branch: "Retail",        baseCost: 25000, growth: 1.55, maxLvl: 20, desc: "Shortens retail clearing friction & lifts local turnover." },
+    quality_moat:    { label: "Quality & Process Q",  branch: "Retail",        baseCost: 40000, growth: 1.65, maxLvl: 20, desc: "Pushes output quality above the 10% NPC baseline." },
+    bom_yield:       { label: "BOM Yield",            branch: "Manufacturing", baseCost: 35000, growth: 1.60, maxLvl: 15, desc: "Reduces raw/intermediate input waste per batch." },
+    agri_genetics:   { label: "Seed & Crop Genetics", branch: "Farming",       baseCost: 30000, growth: 1.55, maxLvl: 15, desc: "+6% farm output per level (grain, timber, cotton)." },
+    animal_husbandry:{ label: "Animal Husbandry",     branch: "Livestock",     baseCost: 35000, growth: 1.58, maxLvl: 15, desc: "+6% dairy/meat yield & -4% feed demand per level." },
+    mining_drills:   { label: "Extraction Drills",    branch: "Mining",        baseCost: 45000, growth: 1.62, maxLvl: 15, desc: "+7% ore/coal extraction efficiency per level." },
+    automation_eng:  { label: "Factory Automation",   branch: "Manufacturing", baseCost: 50000, growth: 1.65, maxLvl: 15, desc: "Reduces labor cost per unit produced by 3% per level." },
+    logistics_route: { label: "Route Optimization",   branch: "Logistics",     baseCost: 38000, growth: 1.58, maxLvl: 15, desc: "-3.5% inter-city freight mass cost per level." }
+  },
+
+  getCityMarketBreakdown(city, state) {
+    const npcs = this.npcCompetitorsByCity[city.id] || [];
+    const totalDemand = Math.round(city.demandBase * city.wealth * (1 + (state.subsidiaries.filter(s => s.cityId === city.id).length) * 0.04));
+    const npcSupply = npcs.reduce((a, n) => a + n.supply, 0);
+    const playerSubs = (state.subsidiaries || []).filter(s => s.cityId === city.id);
+    const remainingDemand = Math.max(0, totalDemand - npcSupply);
+    return { city, totalDemand, npcSupply, remainingDemand, npcs, playerSubs };
+  },
+
+  getSaleCycleMs(sub) {
+    const hours = Math.max(8, Math.min(12, Number(sub.saleHours) || 10));
+    return hours * 3600 * 1000;
+  },
+
+  formatCountdown(ms) {
+    const clamped = Math.max(0, ms);
+    const h = Math.floor(clamped / 3600000);
+    const m = Math.floor((clamped % 3600000) / 60000);
+    const s = Math.floor((clamped % 60000) / 1000);
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+};
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = VIRTO_MARKET_ENGINE;
+}
