@@ -3,418 +3,247 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.4</title>
+  <title>Sovereign Holding — v0.6</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
     :root {
-      --bg: #0f1419;
-      --panel: #171f27;
-      --panel-alt: #1e2832;
-      --border: #2a3644;
-      --text: #e6edf3;
-      --muted: #8b9bb0;
-      --accent: #38bdf8;
-      --green: #34d399;
-      --red: #f87171;
-      --amber: #fbbf24;
+      --bg: #0f1419; --panel: #171f27; --panel-alt: #1e2832; --border: #2a3644;
+      --text: #e6edf3; --muted: #8b9bb0; --accent: #38bdf8; --green: #34d399;
+      --red: #f87171; --amber: #fbbf24;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-      padding: 12px;
-      max-width: 1180px;
-      margin: 0 auto;
+      background: var(--bg); color: var(--text); line-height: 1.45;
+      padding: 12px; max-width: 1180px; margin: 0 auto;
     }
     header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 16px;
-      margin-bottom: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px; margin-bottom: 12px;
     }
-    .brand h1 { font-size: 1.15rem; letter-spacing: 0.3px; }
+    .brand h1 { font-size: 1.15rem; }
     .brand span { font-size: 0.78rem; color: var(--muted); }
-    .kpis {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      font-size: 0.85rem;
-    }
-    .kpi label { display: block; color: var(--muted); font-size: 0.7rem; text-transform: uppercase; }
-    .kpi strong { font-size: 0.95rem; }
-    .pos { color: var(--green); }
-    .neg { color: var(--red); }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+    .kpis { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; }
+    .kpi label { display: block; color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
+    .kpi strong { font-size: 0.94rem; }
+    .pos { color: var(--green); } .neg { color: var(--red); } .muted { color: var(--muted); font-size: 0.76rem; }
+    .controls, nav.tabs, .form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    nav.tabs { margin-bottom: 12px; }
     button {
-      background: var(--panel-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.8rem;
+      background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
     }
     button:hover { border-color: var(--accent); }
-    button.active, button.primary {
-      background: var(--accent);
-      color: #06131f;
-      border-color: var(--accent);
-      font-weight: 600;
-    }
-    button.danger:hover { border-color: var(--red); color: var(--red); }
-
-    nav.tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 12px;
-    }
-    @media (max-width: 820px) {
-      .grid-2 { grid-template-columns: 1fr; }
-    }
+    button.active, button.primary { background: var(--accent); color: #06131f; border-color: var(--accent); font-weight: 600; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .tab-panel { display: none; } .tab-panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
     .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      margin-bottom: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; margin-bottom: 12px;
     }
-    .card h2 {
-      font-size: 0.95rem;
-      margin-bottom: 10px;
-      color: var(--accent);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .map-wrap {
-      background: #101720;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-    }
+    .card h2 { font-size: 0.95rem; margin-bottom: 10px; color: var(--accent); display: flex; justify-content: space-between; }
+    .map-wrap { background: #101720; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
     svg.us-map { width: 100%; height: auto; display: block; }
     .city-node { cursor: pointer; }
-    .city-node circle {
-      transition: r 0.15s, fill 0.15s;
-      stroke: #0f1419;
-      stroke-width: 2;
-    }
-    .city-node text {
-      font-size: 11px;
-      fill: var(--text);
-      font-weight: 600;
-      pointer-events: none;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 7px 6px;
-      border-bottom: 1px solid var(--border);
-    }
-    th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 0.7rem;
-      font-weight: 600;
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-    }
-    .form-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-      align-items: center;
-    }
-    select, input[type="number"], input[type="url"], input[type="range"] {
-      background: var(--panel-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 0.82rem;
-    }
-    .log-list {
-      max-height: 360px;
-      overflow-y: auto;
-      font-size: 0.8rem;
-    }
-    .log-entry {
-      padding: 7px 8px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      gap: 8px;
-    }
+    .city-node circle { stroke: #0f1419; stroke-width: 2; }
+    .city-node text { font-size: 11px; fill: var(--text); font-weight: 600; pointer-events: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; background: var(--panel-alt); border: 1px solid var(--border); }
+    input[type="url"], input[type="range"] { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.82rem; }
+    .log-list { max-height: 360px; overflow-y: auto; font-size: 0.8rem; }
+    .log-entry { padding: 7px 8px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
     .log-entry .tick { color: var(--muted); min-width: 48px; font-family: monospace; }
-    .sub-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 10px;
-    }
-    .sub-card {
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 0.82rem;
-    }
+    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+    .sub-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.82rem; }
     .sub-card h3 { font-size: 0.92rem; margin-bottom: 4px; display: flex; justify-content: space-between; }
-    .muted { color: var(--muted); font-size: 0.76rem; }
   </style>
 </head>
 <body>
 
 <header>
   <div class="brand">
-    <h1>Sovereign Holding Shell</h1>
-    <span>v0.4 • Modular Population + BOM Chains • Hard-Money</span>
+    <h1>Sovereign Holding</h1>
+    <span>v0.6 • Lean 5-Module Economy • Hoppean Sound-Money</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1</strong></div>
-    <div class="kpi"><label>Treasury (Gold $)</label><strong id="kpi-cash">$250,000</strong></div>
+    <div class="kpi"><label>Treasury</label><strong id="kpi-cash">$250,000</strong></div>
     <div class="kpi"><label>Net / Day</label><strong id="kpi-net">$0</strong></div>
-    <div class="kpi"><label>Credit Rate</label><strong id="kpi-rate">6.0%</strong></div>
-    <div class="kpi"><label>Savings Pool</label><strong id="kpi-pool">1.00x</strong></div>
+    <div class="kpi"><label>Sales Speed</label><strong id="kpi-speed">1.00x</strong></div>
+    <div class="kpi"><label>Quality Moat</label><strong id="kpi-q">10%</strong></div>
     <div class="kpi"><label>Loop</label><strong id="kpi-loop" class="pos">OK</strong></div>
   </div>
   <div class="controls">
     <button id="btn-pause" onclick="togglePause()">Pause</button>
-    <button id="btn-step" onclick="advanceDay()">+1 Day</button>
+    <button onclick="advanceDay()">+1 Day</button>
     <button id="btn-speed" onclick="cycleSpeed()">1x</button>
-    <button class="danger" onclick="resetGame()">Reset</button>
+    <button onclick="resetGame()">Reset</button>
   </div>
 </header>
 
 <nav class="tabs">
-  <button class="active" onclick="showTab('overview', this)">Map &amp; Holding</button>
-  <button onclick="showTab('subsidiaries', this)">Subsidiaries</button>
-  <button onclick="showTab('market', this)">Market &amp; Finance</button>
-  <button onclick="showTab('changelog', this)">Dev Log &amp; Settings</button>
+  <button class="active" onclick="showTab('overview', this)">Map &amp; Unlock Ladder</button>
+  <button onclick="showTab('subsidiaries', this)">Subsidiaries &amp; B2B</button>
+  <button onclick="showTab('research', this)">Research Lab</button>
+  <button onclick="showTab('market', this)">Market &amp; Inventory</button>
+  <button onclick="showTab('settings', this)">Cloud &amp; Dev Log</button>
 </nav>
 
-<!-- TAB 1: MAP & HOLDING -->
 <section id="tab-overview" class="tab-panel active">
+  <div class="card">
+    <h2>Progression Unlock Ladder <span class="muted">Retail → Farming → Livestock → Manufacturing → Mining</span></h2>
+    <div id="unlock-ladder" class="form-row"></div>
+  </div>
   <div class="grid-2">
     <div class="card">
-      <h2>US Hub Map <span class="muted">Click a city to inspect &amp; launch</span></h2>
+      <h2>US Hub Map <span class="muted">Click a city to launch unlocked sectors</span></h2>
       <div class="map-wrap">
-        <svg class="us-map" viewBox="0 0 800 460" id="us-map-svg">
-          <path d="M85,95 L180,65 L350,65 L520,75 L640,95 L725,130 L740,185 L685,235 L695,335 L650,395 L605,365 L560,340 L480,355 L420,415 L365,390 L315,355 L215,345 L115,315 L65,245 L55,155 Z"
-                fill="#18222d" stroke="#2d3c4e" stroke-width="2" />
-          <g id="map-routes"></g>
+        <svg class="us-map" viewBox="0 0 800 460">
+          <path d="M85,95 L180,65 L350,65 L520,75 L640,95 L725,130 L740,185 L685,235 L695,335 L650,395 L605,365 L560,340 L480,355 L420,415 L365,390 L315,355 L215,345 L115,315 L65,245 L55,155 Z" fill="#18222d" stroke="#2d3c4e" stroke-width="2" />
           <g id="map-cities"></g>
         </svg>
       </div>
-      <div id="city-inspector" style="margin-top: 12px;"></div>
+      <div id="city-inspector" style="margin-top:12px;"></div>
     </div>
-
     <div class="card">
-      <h2>Live Event &amp; Ledger Feed</h2>
-      <div class="form-row">
-        <button class="active" id="log-filter-all" onclick="setLogFilter('all')">All</button>
-        <button id="log-filter-market" onclick="setLogFilter('market')">Market</button>
-        <button id="log-filter-ledger" onclick="setLogFilter('ledger')">Ledger</button>
-      </div>
+      <h2>Live Ledger &amp; Supply Feed</h2>
       <div class="log-list" id="event-log"></div>
     </div>
   </div>
 </section>
 
-<!-- TAB 2: SUBSIDIARIES -->
 <section id="tab-subsidiaries" class="tab-panel">
   <div class="card">
-    <h2>Active Subsidiaries <span class="muted">BOM + local population clearing</span></h2>
+    <h2>Active Subsidiaries
+      <button onclick="batchSwitchSupply('internal')">Batch: Use Internal B2B</button>
+      <button onclick="batchSwitchSupply('npc')">Batch: Use NPC Backstop</button>
+    </h2>
     <div id="subs-container" class="sub-grid"></div>
   </div>
 </section>
 
-<!-- TAB 3: MARKET & FINANCE -->
+<section id="tab-research" class="tab-panel">
+  <div class="card">
+    <h2>R&amp;D Tracks <span class="muted">NPC wholesale stays at 10% baseline quality</span></h2>
+    <div id="research-container" class="sub-grid"></div>
+  </div>
+</section>
+
 <section id="tab-market" class="tab-panel">
   <div class="grid-2">
     <div class="card">
-      <h2>Shared Input Commodities (Hard-Money Spot)</h2>
+      <h2>Goods Spot Prices &amp; Holding Inventory</h2>
       <table>
-        <thead><tr><th>Input</th><th>Spot Price</th><th>Base</th><th>Trend</th></tr></thead>
-        <tbody id="commodity-table"></tbody>
-      </table>
-      <h2 style="margin-top:14px;">City Population &amp; Wage Pressure</h2>
-      <table>
-        <thead><tr><th>Hub</th><th>Pop</th><th>Wage Index</th><th>Units</th></tr></thead>
-        <tbody id="pop-table"></tbody>
+        <thead><tr><th>Good</th><th>Tier</th><th>Spot</th><th>Stock</th><th>NPC Q</th></tr></thead>
+        <tbody id="goods-table"></tbody>
       </table>
     </div>
-
     <div class="card">
-      <h2>Private Credit Market (Time Preference)</h2>
-      <p class="muted" style="margin-bottom:8px;">
-        No bailouts, no Fed. Interest rate moves inversely with the global savings pool.
-      </p>
-      <div class="kpi" style="margin-bottom:10px;">
-        <label>Current Debt</label>
-        <strong id="fin-debt">$0</strong>
-      </div>
-      <div class="form-row">
+      <h2>City Population &amp; Wage Pressure</h2>
+      <table>
+        <thead><tr><th>Hub</th><th>Pop</th><th>Wage</th><th>Units</th></tr></thead>
+        <tbody id="pop-table"></tbody>
+      </table>
+      <div class="form-row" style="margin-top:12px;">
         <button class="primary" onclick="borrow(50000)">Borrow $50k</button>
-        <button class="primary" onclick="borrow(150000)">Borrow $150k</button>
         <button onclick="repay(50000)">Repay $50k</button>
-        <button onclick="repayAll()">Repay All</button>
+        <span class="muted">Debt: <strong id="fin-debt">$0</strong></span>
       </div>
-      <div class="muted" id="fin-warning"></div>
     </div>
   </div>
 </section>
 
-<!-- TAB 4: DEV LOG & SETTINGS -->
-<section id="tab-changelog" class="tab-panel">
+<section id="tab-settings" class="tab-panel">
   <div class="card">
     <h2>Cloud Auto-Sync (Google Sheets)</h2>
-    <p class="muted" style="margin-bottom:8px;">
-      Paste your Apps Script Web App URL. Saves push automatically when online (and stay queued locally when offline).
-    </p>
     <div class="form-row">
       <input type="url" id="cloud-url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;" />
       <button class="primary" onclick="saveCloudUrl()">Save URL</button>
-    </div>
-    <div class="form-row">
       <button onclick="pushToCloud(true)">Sync Now</button>
-      <button onclick="pullFromCloud()">Load from Cloud</button>
+      <button onclick="pullFromCloud()">Load Cloud</button>
       <span class="muted" id="cloud-status">Not configured</span>
     </div>
   </div>
-
-  <div class="grid-2">
-    <div class="card">
-      <h2>Build &amp; Feature Log</h2>
-      <div id="changelog-list"></div>
-    </div>
-    <div class="card">
-      <h2>Core Simulation Rules &amp; Settings</h2>
-      <table>
-        <thead><tr><th>Rule / Setting</th><th>Current Value</th></tr></thead>
-        <tbody id="settings-table"></tbody>
-      </table>
-      <div class="form-row" style="margin-top:12px;">
-        <button onclick="exportSave()">Export Save (JSON)</button>
-      </div>
-    </div>
+  <div class="card">
+    <h2>v0.6 Architecture Split</h2>
+    <ul style="margin-left:18px; font-size:0.82rem; color:#cbd5e1;">
+      <li><code>goods-catalog.js</code> — 8 SKUs, tiers, mass, spoilage, 10% NPC baseline.</li>
+      <li><code>industries-catalog.js</code> — Unlock ladder, BOM recipes, NPC wholesale penalties.</li>
+      <li><code>research-catalog.js</code> — Sales velocity, BOM yield, quality moat R&amp;D curves.</li>
+      <li><code>supply-chain-engine.js</code> — Pure-math BOM resolution, internal B2B vs NPC backstop, freight, spoilage.</li>
+      <li><code>population-economy.js</code> — City cohorts, elasticity, wage tightness, research-boosted retail clearing.</li>
+    </ul>
   </div>
 </section>
 
+<script src="./goods-catalog.js"></script>
+<script src="./industries-catalog.js"></script>
+<script src="./research-catalog.js"></script>
+<script src="./supply-chain-engine.js"></script>
 <script src="./population-economy.js"></script>
-<script src="./businesses-catalog.js"></script>
 <script>
-const DEFAULT_CHANGELOG = [
-  { ver: "v0.4", date: "2026-12-27", title: "Split Population Economy & Business BOM Catalog", notes: [
-    "Extracted city cohorts, elasticity, population growth, and endogenous wage pressure into population-economy.js.",
-    "Extracted goods, BOM weights, archetypes, and NPC backstops into businesses-catalog.js.",
-    "Added try/catch simulation loop guard + header Loop indicator + City Population table."
-  ]},
-  { ver: "v0.3.1", date: "2026-12-27", title: "Truncated File Fix + Safe Auto-Sync Hook", notes: [
-    "Restored complete HTML and safe saveState() sync hook."
-  ]}
-];
-
 const CITIES = [
-  { id: "nyc", name: "New York", x: 675, y: 155, wealth: 1.35, wage: 1.35, demandBase: 14000, specialty: "Finance & Aviation" },
-  { id: "atl", name: "Atlanta", x: 590, y: 290, wealth: 1.00, wage: 0.92, demandBase: 9500, specialty: "Logistics Hub" },
-  { id: "mia", name: "Miami", x: 650, y: 365, wealth: 1.12, wage: 1.00, demandBase: 9000, specialty: "Tourism & Retail" },
-  { id: "chi", name: "Chicago", x: 515, y: 150, wealth: 1.10, wage: 1.08, demandBase: 11000, specialty: "Rail & Industrial" },
-  { id: "dal", name: "Dallas", x: 410, y: 310, wealth: 1.05, wage: 0.90, demandBase: 10500, specialty: "Energy & Freight" },
-  { id: "den", name: "Denver", x: 300, y: 195, wealth: 1.08, wage: 0.98, demandBase: 7200, specialty: "Mid-Continent Hub" },
-  { id: "lax", name: "Los Angeles", x: 120, y: 255, wealth: 1.25, wage: 1.25, demandBase: 13000, specialty: "Trade & Aviation" },
-  { id: "sea", name: "Seattle", x: 115, y: 95, wealth: 1.22, wage: 1.20, demandBase: 7800, specialty: "Tech & Aero" }
+  { id: "nyc", name: "New York", x: 675, y: 155, wealth: 1.35, wage: 1.35, demandBase: 14000 },
+  { id: "atl", name: "Atlanta", x: 590, y: 290, wealth: 1.00, wage: 0.92, demandBase: 9500 },
+  { id: "mia", name: "Miami", x: 650, y: 365, wealth: 1.12, wage: 1.00, demandBase: 9000 },
+  { id: "chi", name: "Chicago", x: 515, y: 150, wealth: 1.10, wage: 1.08, demandBase: 11000 },
+  { id: "dal", name: "Dallas", x: 410, y: 310, wealth: 1.05, wage: 0.90, demandBase: 10500 },
+  { id: "den", name: "Denver", x: 300, y: 195, wealth: 1.08, wage: 0.98, demandBase: 7200 },
+  { id: "lax", name: "Los Angeles", x: 120, y: 255, wealth: 1.25, wage: 1.25, demandBase: 13000 },
+  { id: "sea", name: "Seattle", x: 115, y: 95, wealth: 1.22, wage: 1.20, demandBase: 7800 }
 ];
-
-const SECTORS = (typeof BUSINESS_CATALOG !== "undefined" && BUSINESS_CATALOG.sectors) ? BUSINESS_CATALOG.sectors : {
-  retail:    { label: "Retail Chain", cost: 60000, baseRev: 4800, baseCost: 2600, bom: { agri_raw: 0.2, ore_steel: 0.15, crude_fuel: 0.15 }, laborWeight: 0.50, skuCategory: "retail", npcBackstop: 0.85 },
-  logistics: { label: "Freight Trucking", cost: 110000, baseRev: 8600, baseCost: 4900, bom: { crude_fuel: 0.55, ore_steel: 0.1, agri_raw: 0.05 }, laborWeight: 0.30, skuCategory: "fuel", npcBackstop: 0.90 },
-  food:      { label: "Food & Agri", cost: 85000, baseRev: 6500, baseCost: 3700, bom: { agri_raw: 0.45, crude_fuel: 0.2, ore_steel: 0.05 }, laborWeight: 0.30, skuCategory: "food", npcBackstop: 0.92 },
-  aviation:  { label: "Regional Airline", cost: 220000, baseRev: 18500, baseCost: 11200, bom: { crude_fuel: 0.6, ore_steel: 0.15, agri_raw: 0.05 }, laborWeight: 0.20, skuCategory: "travel", npcBackstop: 0.80 }
-};
 
 const STORAGE_KEY = "sovereign_holding_v02";
 const CLOUD_URL_KEY = "sovereign_holding_cloud_url";
 
+function defaultCommodities() {
+  const out = {};
+  for (const [id, g] of Object.entries(GOODS_CATALOG)) {
+    out[id] = { price: g.basePrice, prev: g.basePrice };
+  }
+  return out;
+}
+
 const DEFAULT_STATE = () => ({
-  day: 1,
-  cash: 250000,
-  debt: 0,
-  savingsPool: 1.0,
-  selectedCityId: "dal",
-  logFilter: "all",
-  paused: false,
-  speedMs: 2500,
-  commodities: {
-    agri_raw:   { name: "Raw Agri / Grain",  base: 1.00, price: 1.00, prev: 1.00 },
-    ore_steel:  { name: "Steel & Alloys",    base: 1.00, price: 1.00, prev: 1.00 },
-    crude_fuel: { name: "Fuel & Distillate", base: 1.00, price: 1.00, prev: 1.00 }
-  },
+  day: 1, cash: 250000, debt: 0, savingsPool: 1.0,
+  selectedCityId: "dal", paused: false, speedMs: 2500,
+  unlockedTier: 1,
+  researchLevels: { sales_speed: 0, bom_yield: 0, quality_moat: 0 },
+  inventory: { grain: 0, livestock_dairy: 0, iron_ore: 0, crude_fuel: 0, steel: 0, packaged_food: 0, consumer_goods: 0, seat_mile: 0 },
+  commodities: defaultCommodities(),
   subsidiaries: [
-    { id: "sub-1", name: "Dallas Starter Retail", sector: "retail", cityId: "dal", depthMode: "summary", quality: 3, priceMult: 1.0, reputation: 70, lastProfit: 0 }
+    { id: "sub-1", name: "Dallas Starter Retail", sector: "retail", cityId: "dal", quality: 3, priceMult: 1.0, reputation: 70, supplySource: "npc", lastProfit: 0 }
   ],
-  logs: [
-    { day: 1, type: "market", text: "Sovereign market v0.4 initialized with population cohorts & BOM chains." },
-    { day: 1, type: "ledger", text: "Founded Dallas Starter Retail." }
-  ]
+  logs: [{ day: 1, type: "system", text: "v0.6 loaded. Start with Retail; NPC wholesale backstops unlocked inputs until you integrate vertically." }]
 });
 
+// Safe migration: keeps older saves working, stores ONLY runtime balances (never static catalogs)
 function normalizeState(raw) {
   const base = DEFAULT_STATE();
-  const s = Object.assign({}, base, raw || {});
-  s.commodities = Object.assign({}, base.commodities, (raw && raw.commodities) || {});
-  s.subsidiaries = Array.isArray(raw && raw.subsidiaries) ? raw.subsidiaries : base.subsidiaries;
-  s.logs = Array.isArray(raw && raw.logs) ? raw.logs : base.logs;
-  return s;
+  if (!raw || typeof raw !== "object") return base;
+  return {
+    ...base,
+    ...raw,
+    unlockedTier: raw.unlockedTier || 1,
+    researchLevels: { ...base.researchLevels, ...(raw.researchLevels || {}) },
+    inventory: { ...base.inventory, ...(raw.inventory || {}) },
+    commodities: { ...base.commodities, ...(raw.commodities || {}) },
+    subsidiaries: Array.isArray(raw.subsidiaries) ? raw.subsidiaries.map(s => ({ supplySource: "npc", ...s })) : base.subsidiaries,
+    logs: Array.isArray(raw.logs) ? raw.logs : base.logs
+  };
 }
 
-let state = normalizeState(loadRaw());
-let timer = null;
-let cloudSyncTimer = null;
-let lastTickAt = Date.now();
+let state = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
+let timer = null, cloudSyncTimer = null, lastTickAt = Date.now();
 
-function loadRaw() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch { return null; }
-}
 function getCloudUrl() { return localStorage.getItem(CLOUD_URL_KEY) || ""; }
-function setCloudStatus(msg) {
-  const el = document.getElementById("cloud-status");
-  if (el) el.textContent = msg;
-}
+function setCloudStatus(m) { const el = document.getElementById("cloud-status"); if (el) el.textContent = m; }
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
   if (!getCloudUrl()) return;
@@ -422,354 +251,208 @@ function saveState() {
   cloudSyncTimer = setTimeout(() => pushToCloud(false), 5000);
 }
 function saveCloudUrl() {
-  const inp = document.getElementById("cloud-url");
-  const val = inp ? inp.value.trim() : "";
+  const val = document.getElementById("cloud-url").value.trim();
   localStorage.setItem(CLOUD_URL_KEY, val);
-  setCloudStatus(val ? "URL saved — auto-sync active" : "Cleared");
+  setCloudStatus(val ? "URL saved" : "Cleared");
   if (val) pushToCloud(true);
 }
-async function pushToCloud(manual = false) {
+async function pushToCloud(manual) {
   const url = getCloudUrl();
-  if (!url) { if (manual) setCloudStatus("Add a Web App URL first"); return; }
-  if (!navigator.onLine) { setCloudStatus("Offline — saved locally"); return; }
+  if (!url) { if (manual) setCloudStatus("Add URL first"); return; }
+  if (!navigator.onLine) { setCloudStatus("Offline — local save kept"); return; }
   try {
     setCloudStatus("Syncing...");
     await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ state }) });
-    const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    setCloudStatus(`Synced at ${t}`);
-  } catch { setCloudStatus("Sync failed (kept locally)"); }
+    setCloudStatus("Synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  } catch { setCloudStatus("Sync failed"); }
 }
 async function pullFromCloud() {
   const url = getCloudUrl();
-  if (!url) { setCloudStatus("Add a Web App URL first"); return; }
+  if (!url) { setCloudStatus("Add URL first"); return; }
   try {
-    setCloudStatus("Loading from cloud...");
     const res = await fetch(url);
     const data = await res.json();
     if (data && data.state) {
       state = normalizeState(data.state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
-      setCloudStatus(`Loaded (Day ${state.day})`);
-    } else { setCloudStatus("No cloud save found yet"); }
-  } catch { setCloudStatus("Could not reach cloud URL"); }
-}
-function addLog(type, text) {
-  state.logs.unshift({ day: state.day, type, text });
-  if (state.logs.length > 120) state.logs.pop();
-}
-function getInterestRate() {
-  return Math.max(0.03, Math.min(0.18, 0.06 / Math.max(0.25, state.savingsPool)));
+      setCloudStatus(`Loaded Day ${state.day}`);
+    }
+  } catch { setCloudStatus("Load failed"); }
 }
 
-function calcSubsidiaryEconomics(sub) {
-  const sec = SECTORS[sub.sector] || SECTORS.retail;
+function fmt(n) { return (n < 0 ? "-" : "") + "$" + Math.abs(Math.round(n)).toLocaleString(); }
+function addLog(type, text) { state.logs.unshift({ day: state.day, type, text }); if (state.logs.length > 100) state.logs.pop(); }
+function getInterestRate() { return Math.max(0.03, Math.min(0.18, 0.06 / Math.max(0.25, state.savingsPool))); }
+
+function calcSub(sub, mutateInventory = false) {
+  const sec = INDUSTRIES_CATALOG.sectors[sub.sector] || INDUSTRIES_CATALOG.sectors.retail;
   const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
-
+  const speedMult = RESEARCH_CATALOG.getSalesSpeedMult(state.researchLevels.sales_speed);
   const peers = state.subsidiaries.filter(s => s.cityId === sub.cityId && s.sector === sub.sector).length;
-  const saturationFactor = 1 / (1 + (peers - 1) * 0.35);
+  const sat = 1 / (1 + (peers - 1) * 0.35);
 
-  const demandUnits = typeof POPULATION_ECONOMY !== "undefined"
-    ? POPULATION_ECONOMY.getSkuDemandUnits(city, sec.skuCategory, sub.priceMult, sub.quality, sub.reputation, state)
-    : city.demandBase * 0.1;
+  const demandUnits = POPULATION_ECONOMY.getSkuDemandUnits(city, sec.skuCategory, sub.priceMult, sub.quality, sub.reputation, state, speedMult);
+  const effWage = POPULATION_ECONOMY.getEffectiveWage(city, state);
+  const demandMult = Math.max(0.35, Math.min(1.8, demandUnits / Math.max(1, city.demandBase)));
+  const revenue = sec.baseRev * sub.priceMult * demandMult * sat;
 
-  const effectiveWage = typeof POPULATION_ECONOMY !== "undefined"
-    ? POPULATION_ECONOMY.getEffectiveWage(city, state)
-    : city.wage;
-
-  const demandMult = Math.max(0.35, Math.min(1.5, demandUnits / Math.max(1, city.demandBase)));
-  const revenue = sec.baseRev * sub.priceMult * demandMult * saturationFactor;
-
-  const bom = sec.bom || {};
-  const agriPrice = (state.commodities.agri_raw && state.commodities.agri_raw.price) || 1;
-  const steelPrice = (state.commodities.ore_steel && state.commodities.ore_steel.price) || 1;
-  const fuelPrice = (state.commodities.crude_fuel && state.commodities.crude_fuel.price) || 1;
-
-  const bomCost = sec.baseCost * (
-    (bom.agri_raw || 0) * agriPrice +
-    (bom.ore_steel || 0) * steelPrice +
-    (bom.crude_fuel || 0) * fuelPrice
-  );
-  const laborCost = sec.baseCost * (sec.laborWeight || 0.3) * effectiveWage;
-  const qualityCost = (sub.quality - 1) * sec.baseCost * 0.12;
-  const riskFactor = Math.max(0.2, (6 - sub.quality) * 0.35 + (100 - sub.reputation) * 0.015);
-  const insurance = sec.baseCost * 0.08 * riskFactor;
-
-  const totalCost = bomCost + laborCost + qualityCost + insurance;
-  return { revenue, totalCost, profit: revenue - totalCost, insurance, saturationFactor, demandUnits };
+  let supply = { totalInputCost: sec.baseCost * 0.5, totalFreightCost: 0, internalTransfers: 0, npcPurchases: 0 };
+  if (mutateInventory) {
+    supply = SUPPLY_CHAIN_ENGINE.resolveInputs(sub, sec, state, GOODS_CATALOG, RESEARCH_CATALOG);
+    SUPPLY_CHAIN_ENGINE.applyProductionAndSpoilage(sub, sec, state, GOODS_CATALOG);
+  }
+  const laborCost = sec.baseCost * sec.laborWeight * effWage;
+  const totalCost = supply.totalInputCost + supply.totalFreightCost + laborCost;
+  return { revenue, totalCost, profit: revenue - totalCost, supply };
 }
 
 function advanceDay() {
   try {
-    state.day++;
-    lastTickAt = Date.now();
-    state.savingsPool = Math.max(0.45, Math.min(1.8, state.savingsPool + (Math.random() - 0.5) * 0.07));
-
-    for (const key in state.commodities) {
-      const c = state.commodities[key];
+    state.day++; lastTickAt = Date.now();
+    state.savingsPool = Math.max(0.45, Math.min(1.8, state.savingsPool + (Math.random() - 0.5) * 0.06));
+    for (const [id, g] of Object.entries(GOODS_CATALOG)) {
+      const c = state.commodities[id];
       c.prev = c.price;
-      const pull = (c.base - c.price) * 0.12;
-      const shock = (Math.random() - 0.5) * 0.12;
-      c.price = Math.max(0.55, Math.min(1.9, c.price + pull + shock));
-      if (Math.abs(c.price - c.prev) / Math.max(0.01, c.prev) > 0.055) {
-        addLog("market", `${c.name} ${c.price > c.prev ? "spiked" : "dropped"} to $${c.price.toFixed(2)}.`);
-      }
+      c.price = Math.max(g.basePrice * 0.55, Math.min(g.basePrice * 1.9, c.price + (g.basePrice - c.price) * 0.1 + (Math.random() - 0.5) * 0.08));
     }
-
-    let netDay = 0;
+    let net = 0;
     for (const sub of state.subsidiaries) {
-      const targetRep = sub.quality * 20;
-      sub.reputation = Math.max(10, Math.min(100, sub.reputation + (targetRep - sub.reputation) * 0.08));
-      const econ = calcSubsidiaryEconomics(sub);
-      sub.lastProfit = econ.profit;
-      netDay += econ.profit;
+      const res = calcSub(sub, true);
+      sub.lastProfit = res.profit;
+      net += res.profit;
     }
-
-    const dailyInterest = state.debt * (getInterestRate() / 360);
-    netDay -= dailyInterest;
-    state.cash += netDay;
-
-    if (state.day % 10 === 0) {
-      addLog("ledger", `Day ${state.day} close: Net ${fmt(netDay)} (Debt interest: ${fmt(dailyInterest)}).`);
-    }
-    if (state.cash < -50000 && state.subsidiaries.length > 0) {
-      const liquidated = state.subsidiaries.pop();
-      const salvage = (SECTORS[liquidated.sector]?.cost || 60000) * 0.55;
-      state.cash += salvage;
-      addLog("ledger", `LIQUIDATION: ${liquidated.name} seized for ${fmt(salvage)} salvage.`);
-    }
-
-    saveState();
-    renderAll();
-  } catch (err) {
-    const loopEl = document.getElementById("kpi-loop");
-    if (loopEl) { loopEl.textContent = "ERR"; loopEl.className = "neg"; }
-    addLog("ledger", `Loop guard caught error: ${err.message}`);
-    renderLog();
+    net -= state.debt * (getInterestRate() / 360);
+    state.cash += net;
+    saveState(); renderAll();
+  } catch (e) {
+    document.getElementById("kpi-loop").textContent = "ERR";
+    addLog("err", e.message); renderAll();
   }
 }
 
-function fmt(n) {
-  const sign = n < 0 ? "-" : "";
-  return sign + "$" + Math.abs(Math.round(n)).toLocaleString();
+function unlockNextTier(tier, cost, label) {
+  if (state.unlockedTier >= tier || state.cash < cost) return;
+  state.cash -= cost; state.unlockedTier = tier;
+  addLog("unlock", `Unlocked Tier ${tier}: ${label} (${fmt(cost)})`);
+  saveState(); renderAll();
 }
-function buySubsidiary(sectorKey) {
-  const sec = SECTORS[sectorKey];
-  if (!sec) return;
-  if (state.cash < sec.cost) {
-    addLog("ledger", `Insufficient treasury for ${sec.label} (${fmt(sec.cost)} needed).`);
-    renderLog(); return;
-  }
+function buySector(sectorId) {
+  const sec = INDUSTRIES_CATALOG.sectors[sectorId];
+  if (!sec || sec.unlockTier > state.unlockedTier || state.cash < sec.cost) return;
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
   state.cash -= sec.cost;
-  const sub = { id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: sectorKey, cityId: city.id, depthMode: "summary", quality: 3, priceMult: 1.0, reputation: 65, lastProfit: 0 };
-  state.subsidiaries.push(sub);
-  addLog("ledger", `Acquired ${sub.name} for ${fmt(sec.cost)}.`);
+  state.subsidiaries.push({
+    id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: sectorId,
+    cityId: city.id, quality: 3, priceMult: 1.0, reputation: 65, supplySource: "internal", lastProfit: 0
+  });
+  addLog("ledger", `Built ${city.name} ${sec.label} (${fmt(sec.cost)})`);
   saveState(); renderAll();
 }
-function updateSubSetting(id, field, value) {
-  const sub = state.subsidiaries.find(s => s.id === id);
-  if (!sub) return;
-  sub[field] = Number(value);
+function buyResearch(trackId) {
+  const lvl = state.researchLevels[trackId] || 0;
+  const cost = RESEARCH_CATALOG.getUpgradeCost(trackId, lvl);
+  if (!cost || state.cash < cost) return;
+  state.cash -= cost; state.researchLevels[trackId] = lvl + 1;
+  addLog("R&D", `${RESEARCH_CATALOG.tracks[trackId].label} upgraded to Lvl ${lvl + 1}`);
   saveState(); renderAll();
 }
-function borrow(amt) {
-  state.debt += amt; state.cash += amt;
-  addLog("ledger", `Borrowed ${fmt(amt)} at ${(getInterestRate() * 100).toFixed(1)}%.`);
+function batchSwitchSupply(src) {
+  state.subsidiaries.forEach(s => s.supplySource = src);
+  addLog("B2B", `Switched all subsidiaries to ${src === "internal" ? "Internal B2B" : "NPC Backstop"}`);
   saveState(); renderAll();
 }
-function repay(amt) {
-  const pay = Math.min(amt, state.debt, Math.max(0, state.cash));
-  if (pay <= 0) return;
-  state.debt -= pay; state.cash -= pay;
-  addLog("ledger", `Repaid ${fmt(pay)} of private debt.`);
-  saveState(); renderAll();
-}
-function repayAll() { repay(state.debt); }
-function togglePause() {
-  state.paused = !state.paused;
-  document.getElementById("btn-pause").textContent = state.paused ? "Resume" : "Pause";
-  saveState(); renderAll();
-}
-function cycleSpeed() {
-  const opts = [2500, 1200, 500];
-  const idx = (opts.indexOf(state.speedMs) + 1) % opts.length;
-  state.speedMs = opts[idx];
-  document.getElementById("btn-speed").textContent = idx === 0 ? "1x" : idx === 1 ? "2x" : "5x";
-  restartTimer();
-}
-function resetGame() {
-  if (!confirm("Reset holding company to Day 1?")) return;
-  state = DEFAULT_STATE();
-  saveState(); renderAll();
-}
-function exportSave() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `sovereign_holding_v04_day${state.day}.json`;
-  a.click();
-}
+function borrow(amt) { state.debt += amt; state.cash += amt; addLog("debt", `Borrowed ${fmt(amt)}`); saveState(); renderAll(); }
+function repay(amt) { const p = Math.min(amt, state.debt, Math.max(0, state.cash)); state.debt -= p; state.cash -= p; if (p > 0) addLog("debt", `Repaid ${fmt(p)}`); saveState(); renderAll(); }
+function togglePause() { state.paused = !state.paused; document.getElementById("btn-pause").textContent = state.paused ? "Resume" : "Pause"; saveState(); renderAll(); }
+function cycleSpeed() { const o = [2500, 1200, 500]; const i = (o.indexOf(state.speedMs) + 1) % o.length; state.speedMs = o[i]; document.getElementById("btn-speed").textContent = i === 0 ? "1x" : i === 1 ? "2x" : "5x"; restartTimer(); }
+function resetGame() { if (confirm("Reset to Day 1?")) { state = DEFAULT_STATE(); saveState(); renderAll(); } }
 function showTab(name, btn) {
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-  const target = document.getElementById("tab-" + name);
-  if (target) target.classList.add("active");
+  document.getElementById("tab-" + name)?.classList.add("active");
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
-  if (btn) btn.classList.add("active");
-}
-function setLogFilter(f) {
-  state.logFilter = f;
-  ["all","market","ledger"].forEach(x => document.getElementById("log-filter-" + x)?.classList.toggle("active", x === f));
-  renderLog();
+  btn?.classList.add("active");
 }
 
-function renderMap() {
-  const g = document.getElementById("map-cities");
-  if (!g) return;
-  g.innerHTML = "";
+function renderAll() {
+  const net = state.subsidiaries.reduce((a, s) => a + s.lastProfit, 0) - state.debt * (getInterestRate() / 360);
+  document.getElementById("kpi-day").textContent = state.day;
+  document.getElementById("kpi-cash").textContent = fmt(state.cash);
+  document.getElementById("kpi-net").textContent = fmt(net);
+  document.getElementById("kpi-net").className = net >= 0 ? "pos" : "neg";
+  document.getElementById("kpi-speed").textContent = RESEARCH_CATALOG.getSalesSpeedMult(state.researchLevels.sales_speed).toFixed(2) + "x";
+  document.getElementById("kpi-q").textContent = RESEARCH_CATALOG.getPlayerQualityPct(state.researchLevels.quality_moat) + "%";
+  document.getElementById("kpi-loop").textContent = state.paused ? "PAUSED" : "OK";
+
+  document.getElementById("unlock-ladder").innerHTML = INDUSTRIES_CATALOG.unlockLadder.map(t => {
+    const unlocked = state.unlockedTier >= t.tier;
+    const isNext = t.tier === state.unlockedTier + 1;
+    return `<button class="${unlocked ? 'active' : isNext && state.cash >= t.unlockCost ? 'primary' : ''}"
+      ${unlocked || !isNext || state.cash < t.unlockCost ? 'disabled' : ''}
+      onclick="unlockNextTier(${t.tier}, ${t.unlockCost}, '${t.label}')">
+      T${t.tier}: ${t.label} ${unlocked ? '✓' : '(' + fmt(t.unlockCost) + ')'}
+    </button>`;
+  }).join("");
+
+  const g = document.getElementById("map-cities"); g.innerHTML = "";
   for (const c of CITIES) {
     const owned = state.subsidiaries.filter(s => s.cityId === c.id).length;
-    const isSel = c.id === state.selectedCityId;
     const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
     node.setAttribute("class", "city-node");
     node.onclick = () => { state.selectedCityId = c.id; saveState(); renderAll(); };
     const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
     circle.setAttribute("cx", c.x); circle.setAttribute("cy", c.y);
-    circle.setAttribute("r", isSel ? 12 : owned ? 9 : 7);
-    circle.setAttribute("fill", isSel ? "#38bdf8" : owned ? "#34d399" : "#64748b");
-    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    label.setAttribute("x", c.x + 14); label.setAttribute("y", c.y + 4);
-    label.textContent = `${c.name}${owned ? " ("+owned+")" : ""}`;
-    node.appendChild(circle); node.appendChild(label); g.appendChild(node);
+    circle.setAttribute("r", c.id === state.selectedCityId ? 12 : owned ? 9 : 7);
+    circle.setAttribute("fill", c.id === state.selectedCityId ? "#38bdf8" : owned ? "#34d399" : "#64748b");
+    const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    txt.setAttribute("x", c.x + 14); txt.setAttribute("y", c.y + 4);
+    txt.textContent = `${c.name}${owned ? " ("+owned+")" : ""}`;
+    node.appendChild(circle); node.appendChild(txt); g.appendChild(node);
   }
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
-  const pop = typeof POPULATION_ECONOMY !== "undefined" ? POPULATION_ECONOMY.getCityPopulation(city, state) : city.demandBase * 12;
-  const wage = typeof POPULATION_ECONOMY !== "undefined" ? POPULATION_ECONOMY.getEffectiveWage(city, state) : city.wage;
-  const insp = document.getElementById("city-inspector");
-  if (!insp) return;
-  insp.innerHTML = `
-    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-      <div><strong>${city.name}</strong> <span class="badge">${city.specialty}</span></div>
-      <div class="muted">Pop: ${pop.toLocaleString()} • Wage: ${wage.toFixed(2)}x • Wealth: ${city.wealth.toFixed(2)}x</div>
-    </div>
-    <div class="form-row">
-      ${Object.entries(SECTORS).map(([k, s]) => `<button class="${state.cash >= s.cost ? 'primary' : ''}" onclick="buySubsidiary('${k}')">Buy ${s.label} (${fmt(s.cost)})</button>`).join("")}
-    </div>
-  `;
-}
+  document.getElementById("city-inspector").innerHTML = `
+    <div class="muted" style="margin-bottom:6px;"><strong>${city.name}</strong> • Pop: ${POPULATION_ECONOMY.getCityPopulation(city, state).toLocaleString()} • Wage: ${POPULATION_ECONOMY.getEffectiveWage(city, state).toFixed(2)}x</div>
+    <div class="form-row">${Object.values(INDUSTRIES_CATALOG.sectors).map(s => {
+      const locked = s.unlockTier > state.unlockedTier;
+      return `<button ${locked || state.cash < s.cost ? 'disabled' : 'class="primary"'} onclick="buySector('${s.id}')">${locked ? '🔒 ' : ''}${s.label} (${fmt(s.cost)})</button>`;
+    }).join("")}</div>`;
 
-function renderSubs() {
-  const c = document.getElementById("subs-container");
-  if (!c) return;
-  if (!state.subsidiaries.length) { c.innerHTML = `<p class="muted">No active subsidiaries.</p>`; return; }
-  c.innerHTML = state.subsidiaries.map(sub => {
-    const econ = calcSubsidiaryEconomics(sub);
-    const city = CITIES.find(x => x.id === sub.cityId) || CITIES[0];
-    const sec = SECTORS[sub.sector] || SECTORS.retail;
-    return `
-      <div class="sub-card">
-        <h3>${sub.name} <span class="badge">${sec.archetype || sub.depthMode}</span></h3>
-        <div class="muted" style="margin-bottom:6px;">${city.name} • Rep: ${sub.reputation.toFixed(0)}/100 • Share: ${(econ.saturationFactor*100).toFixed(0)}% • Ins: ${fmt(econ.insurance)}/d</div>
-        <div style="margin-bottom:8px;">Rev: <strong>${fmt(econ.revenue)}</strong> | Cost: <strong>${fmt(econ.totalCost)}</strong> | Net: <strong class="${econ.profit>=0?'pos':'neg'}">${fmt(econ.profit)}/d</strong></div>
-        <div class="form-row">
-          <label class="muted">Quality (${sub.quality}) <input type="range" min="1" max="5" step="1" value="${sub.quality}" onchange="updateSubSetting('${sub.id}','quality',this.value)" /></label>
-          <label class="muted">Price (${sub.priceMult.toFixed(2)}x) <input type="range" min="0.80" max="1.30" step="0.05" value="${sub.priceMult}" onchange="updateSubSetting('${sub.id}','priceMult',this.value)" /></label>
-        </div>
-      </div>
-    `;
+  document.getElementById("subs-container").innerHTML = state.subsidiaries.map(s => {
+    const sec = INDUSTRIES_CATALOG.sectors[s.sector] || {};
+    return `<div class="sub-card">
+      <h3>${s.name} <span class="badge">${s.supplySource}</span></h3>
+      <div class="muted">${sec.archetype || s.sector} • Output: ${sec.outputGood || '-'}</div>
+      <div style="margin:6px 0;">Net: <strong class="${s.lastProfit>=0?'pos':'neg'}">${fmt(s.lastProfit)}/d</strong></div>
+    </div>`;
   }).join("");
+
+  document.getElementById("research-container").innerHTML = Object.entries(RESEARCH_CATALOG.tracks).map(([id, t]) => {
+    const lvl = state.researchLevels[id] || 0;
+    const cost = RESEARCH_CATALOG.getUpgradeCost(id, lvl);
+    return `<div class="sub-card">
+      <h3>${t.label} <span class="badge">Lvl ${lvl}/${t.maxLevel}</span></h3>
+      <p class="muted" style="margin:6px 0;">${t.desc}</p>
+      <button ${!cost || state.cash < cost ? 'disabled' : 'class="primary"'} onclick="buyResearch('${id}')">${cost ? 'Upgrade (' + fmt(cost) + ')' : 'MAX'}</button>
+    </div>`;
+  }).join("");
+
+  document.getElementById("goods-table").innerHTML = Object.values(GOODS_CATALOG).map(g =>
+    `<tr><td>${g.label}</td><td>T${g.tier}</td><td>$${(state.commodities[g.id]?.price || g.basePrice).toFixed(2)}</td><td>${Math.round(state.inventory[g.id] || 0)}</td><td>${g.npcQ}%</td></tr>`
+  ).join("");
+  document.getElementById("pop-table").innerHTML = CITIES.map(c =>
+    `<tr><td>${c.name}</td><td>${POPULATION_ECONOMY.getCityPopulation(c, state).toLocaleString()}</td><td>${POPULATION_ECONOMY.getEffectiveWage(c, state).toFixed(2)}x</td><td>${state.subsidiaries.filter(s => s.cityId === c.id).length}</td></tr>`
+  ).join("");
+  document.getElementById("fin-debt").textContent = fmt(state.debt);
+  document.getElementById("event-log").innerHTML = state.logs.map(l => `<div class="log-entry"><span class="tick">D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`).join("");
 }
 
-function renderMarket() {
-  const tb = document.getElementById("commodity-table");
-  if (tb) {
-    tb.innerHTML = Object.values(state.commodities).map(c => {
-      const diff = c.price - c.prev;
-      const cls = diff > 0.005 ? "neg" : diff < -0.005 ? "pos" : "muted";
-      return `<tr><td>${c.name}</td><td>$${c.price.toFixed(2)}</td><td>$${c.base.toFixed(2)}</td><td class="${cls}">${diff>=0?"+":""}${diff.toFixed(2)}</td></tr>`;
-    }).join("");
-  }
-  const popTb = document.getElementById("pop-table");
-  if (popTb) {
-    popTb.innerHTML = CITIES.map(city => {
-      const pop = typeof POPULATION_ECONOMY !== "undefined" ? POPULATION_ECONOMY.getCityPopulation(city, state) : city.demandBase * 12;
-      const wage = typeof POPULATION_ECONOMY !== "undefined" ? POPULATION_ECONOMY.getEffectiveWage(city, state) : city.wage;
-      const units = state.subsidiaries.filter(s => s.cityId === city.id).length;
-      return `<tr><td>${city.name}</td><td>${pop.toLocaleString()}</td><td>${wage.toFixed(2)}x</td><td>${units}</td></tr>`;
-    }).join("");
-  }
-  const debtEl = document.getElementById("fin-debt");
-  if (debtEl) debtEl.textContent = fmt(state.debt);
-}
-
-function renderLog() {
-  const box = document.getElementById("event-log");
-  if (!box) return;
-  const rows = state.logs.filter(l => state.logFilter === "all" || l.type === state.logFilter);
-  box.innerHTML = rows.map(l => `<div class="log-entry"><span class="tick">D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`).join("");
-}
-
-function renderChangelog() {
-  const cl = document.getElementById("changelog-list");
-  if (cl) {
-    cl.innerHTML = DEFAULT_CHANGELOG.map(ch => `
-      <div style="margin-bottom:12px;">
-        <strong>${ch.ver} — ${ch.title}</strong> <span class="muted">(${ch.date})</span>
-        <ul style="margin:6px 0 0 18px; font-size:0.82rem; color:#cbd5e1;">${ch.notes.map(n => `<li>${n}</li>`).join("")}</ul>
-      </div>
-    `).join("");
-  }
-  const st = document.getElementById("settings-table");
-  if (st) {
-    st.innerHTML = `
-      <tr><td>Monetary Regime</td><td>Hard-Money (0% Tax, No Central Bank)</td></tr>
-      <tr><td>Population Engine</td><td>population-economy.js (Cohorts + Wage Pressure)</td></tr>
-      <tr><td>Business Catalog</td><td>businesses-catalog.js (BOMs + NPC Backstops)</td></tr>
-      <tr><td>Loop Watchdog</td><td>Active (auto-restarts if stalled &gt; 15s)</td></tr>
-    `;
-  }
-}
-
-function renderAll() {
-  const netDay = state.subsidiaries.reduce((s, x) => s + calcSubsidiaryEconomics(x).profit, 0) - state.debt * (getInterestRate() / 360);
-  document.getElementById("kpi-day").textContent = state.day;
-  document.getElementById("kpi-cash").textContent = fmt(state.cash);
-  const netEl = document.getElementById("kpi-net");
-  netEl.textContent = fmt(netDay);
-  netEl.className = netDay >= 0 ? "pos" : "neg";
-  document.getElementById("kpi-rate").textContent = (getInterestRate() * 100).toFixed(1) + "%";
-  document.getElementById("kpi-pool").textContent = state.savingsPool.toFixed(2) + "x";
-  const loopEl = document.getElementById("kpi-loop");
-  if (loopEl) {
-    loopEl.textContent = state.paused ? "PAUSED" : "OK";
-    loopEl.className = state.paused ? "muted" : "pos";
-  }
-  renderMap(); renderSubs(); renderMarket(); renderLog(); renderChangelog();
-}
-
-function restartTimer() {
-  if (timer) clearInterval(timer);
-  timer = setInterval(() => { if (!state.paused) advanceDay(); }, state.speedMs);
-}
-
-// Watchdog: prevents silent timer freezes after background/tab sleep
-setInterval(() => {
-  if (!state.paused && Date.now() - lastTickAt > Math.max(15000, state.speedMs * 4)) {
-    restartTimer();
-    advanceDay();
-  }
-}, 10000);
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
-}
+function restartTimer() { if (timer) clearInterval(timer); timer = setInterval(() => { if (!state.paused) advanceDay(); }, state.speedMs); }
+setInterval(() => { if (!state.paused && Date.now() - lastTickAt > 15000) { restartTimer(); advanceDay(); } }, 10000);
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 window.addEventListener("online", () => { if (getCloudUrl()) pushToCloud(false); });
-const inp = document.getElementById("cloud-url");
-if (inp) inp.value = getCloudUrl();
-setCloudStatus(getCloudUrl() ? "Ready — auto-sync active" : "Not configured");
-
-renderAll();
-restartTimer();
+document.getElementById("cloud-url").value = getCloudUrl();
+setCloudStatus(getCloudUrl() ? "Ready" : "Not configured");
+renderAll(); restartTimer();
 </script>
 </body>
 </html>
