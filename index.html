@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.8.2</title>
+  <title>Sovereign Holding — v0.8.3</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -16,7 +16,7 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--text); line-height: 1.45;
-      padding: 12px; max-width: 1220px; margin: 0 auto;
+      padding: 12px; max-width: 1240px; margin: 0 auto;
     }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -55,7 +55,9 @@
     th, td { text-align: left; padding: 6px 5px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; }
     .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 600; background: var(--panel-alt); border: 1px solid var(--border); }
-    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+    .goods-pills { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+    .pill { font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; background: #0f1419; border: 1px solid var(--border); color: #cbd5e1; }
+    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 10px; }
     .sub-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.82rem; }
     .sub-card h3 { font-size: 0.9rem; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .progress-bar { width: 100%; height: 6px; background: #0f1419; border-radius: 999px; overflow: hidden; margin: 6px 0; }
@@ -70,7 +72,7 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.8.2 • Continuous Per-Minute Sales (Q + Marketing + Speed) • Live BOM Deduction • Hoppean Economy</span>
+    <span>v0.8.3 • Full Building Catalog (10 Retail, 4 Farms, 2 Livestock, 7 Manufacturing, 4 Mining) • Continuous Per-Minute Sales</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1.0</strong></div>
@@ -87,11 +89,11 @@
 
 <nav class="tabs">
   <button class="active" onclick="showTab('map', this)">Map &amp; Market</button>
-  <button onclick="showTab('retail', this)">Retail</button>
-  <button onclick="showTab('farms', this)">Farms</button>
-  <button onclick="showTab('livestock', this)">Livestock</button>
-  <button onclick="showTab('manufacturing', this)">Manufacturing</button>
-  <button onclick="showTab('mining', this)">Mining</button>
+  <button onclick="showTab('retail', this)">Retail (10)</button>
+  <button onclick="showTab('farms', this)">Farms (4)</button>
+  <button onclick="showTab('livestock', this)">Livestock (2)</button>
+  <button onclick="showTab('manufacturing', this)">Manufacturing (7)</button>
+  <button onclick="showTab('mining', this)">Mining (4)</button>
   <button onclick="showTab('research', this)">Research</button>
   <button onclick="showTab('upgrades', this)">Upgrades &amp; Board</button>
   <button onclick="showTab('exchange', this)">M&amp;A / Market</button>
@@ -101,7 +103,7 @@
 <section id="tab-map" class="tab-panel active">
   <div class="grid-2">
     <div class="card">
-      <h2>US Hub Map <span class="muted">Select a hub to view NPC competition &amp; demand</span></h2>
+      <h2>US Hub Map <span class="muted">Select a hub to view NPC competition &amp; build units there</span></h2>
       <div class="map-wrap">
         <svg class="us-map" viewBox="0 0 800 460">
           <path d="M85,95 L180,65 L350,65 L520,75 L640,95 L725,130 L740,185 L685,235 L695,335 L650,395 L605,365 L560,340 L480,355 L420,415 L365,390 L315,355 L215,345 L115,315 L65,245 L55,155 Z" fill="#18222d" stroke="#2d3c4e" stroke-width="2" />
@@ -119,62 +121,55 @@
 
 <section id="tab-retail" class="tab-panel">
   <div class="card">
-    <h2>Retail Shops <span class="muted">Continuous per-minute sales scaled by Quality, Marketing &amp; Research</span>
-      <button class="primary" onclick="buySector('retail')">+ Build Retail Shop ($60k)</button>
-    </h2>
+    <h2>Build Retail Store <span class="muted">Sorted in ascending expense — Grocery ($45k) to Luxury Boutique ($480k)</span></h2>
+    <div id="build-retail" class="sub-grid"></div>
+  </div>
+  <div class="card">
+    <h2>Your Active Retail Stores</h2>
     <div id="list-retail" class="sub-grid"></div>
   </div>
 </section>
 
 <section id="tab-farms" class="tab-panel">
   <div class="card">
-    <h2>Farms &amp; Forestry
-      <span class="controls">
-        <button class="primary" onclick="buySector('farming')">+ Crop Farm ($85k)</button>
-        <button class="primary" onclick="buySector('forestry')">+ Timber Camp ($72k)</button>
-        <button class="primary" onclick="buySector('cotton_farm')">+ Cotton Farm ($88k)</button>
-      </span>
-    </h2>
+    <h2>Build Farm / Forestry Unit <span class="muted">Sorted in ascending expense</span></h2>
+    <div id="build-farms" class="sub-grid"></div>
+  </div>
+  <div class="card">
+    <h2>Your Active Farms &amp; Forestry</h2>
     <div id="list-farms" class="sub-grid"></div>
   </div>
 </section>
 
 <section id="tab-livestock" class="tab-panel">
   <div class="card">
-    <h2>Livestock Ranches
-      <span class="controls">
-        <button class="primary" onclick="buySector('livestock')">+ Dairy Ranch ($125k)</button>
-        <button class="primary" onclick="buySector('ranch_meat')">+ Meat &amp; Eggs Ranch ($135k)</button>
-      </span>
-    </h2>
+    <h2>Build Livestock Ranch <span class="muted">Sorted in ascending expense</span></h2>
+    <div id="build-livestock" class="sub-grid"></div>
+  </div>
+  <div class="card">
+    <h2>Your Active Livestock Ranches</h2>
     <div id="list-livestock" class="sub-grid"></div>
   </div>
 </section>
 
 <section id="tab-manufacturing" class="tab-panel">
   <div class="card">
-    <h2>Manufacturing Plants
-      <span class="controls">
-        <button class="primary" onclick="buySector('manufacturing')">+ Factory ($185k)</button>
-        <button class="primary" onclick="buySector('food_plant')">+ Food Plant ($155k)</button>
-        <button class="primary" onclick="buySector('textile_mill')">+ Textile Mill ($175k)</button>
-        <button class="primary" onclick="buySector('sawmill_furniture')">+ Furniture ($165k)</button>
-        <button class="primary" onclick="buySector('electronics_fab')">+ Electronics ($245k)</button>
-        <button class="primary" onclick="buySector('oil_refinery')">+ Refinery ($215k)</button>
-      </span>
-    </h2>
+    <h2>Build Manufacturing Plant <span class="muted">Sorted in ascending expense — Food Plant ($155k) to Auto Plant ($340k)</span></h2>
+    <div id="build-manufacturing" class="sub-grid"></div>
+  </div>
+  <div class="card">
+    <h2>Your Active Manufacturing Plants</h2>
     <div id="list-manufacturing" class="sub-grid"></div>
   </div>
 </section>
 
 <section id="tab-mining" class="tab-panel">
   <div class="card">
-    <h2>Mining &amp; Extraction
-      <span class="controls">
-        <button class="primary" onclick="buySector('mining')">+ Ore Mine ($280k)</button>
-        <button class="primary" onclick="buySector('coal_mine')">+ Coal &amp; Silica ($265k)</button>
-      </span>
-    </h2>
+    <h2>Build Mine / Extraction Rig <span class="muted">Sorted in ascending expense — Coal &amp; Silica ($265k) to Gold &amp; Diamond ($410k)</span></h2>
+    <div id="build-mining" class="sub-grid"></div>
+  </div>
+  <div class="card">
+    <h2>Your Active Mines &amp; Rigs</h2>
     <div id="list-mining" class="sub-grid"></div>
   </div>
 </section>
@@ -241,8 +236,8 @@
   <div class="card">
     <h2>In-Game Changelog</h2>
     <ul style="margin-left:18px; font-size:0.8rem; color:#cbd5e1; margin-bottom:12px;">
-      <li><strong>v0.8.2 (2026-12-27):</strong> Replaced discrete countdown collection with a continuous per-minute sales engine (<code>items/min</code>) driven by product Quality vs. NPC baseline, Virtonomics marketing truth-check, price elasticity, and Sales Velocity/Quality research. Deducts BOM &amp; freight directly from treasury.</li>
-      <li><strong>v0.8.1:</strong> Wired BOM/inventory deductions, unified research levels, fixed day drift, and added Cloud Sync status.</li>
+      <li><strong>v0.8.3 (2026-12-27):</strong> Expanded all 5 sectors into buildable catalogs sorted in ascending expense (10 Retail stores from Grocery $45k to Luxury Boutique $480k, 4 Farms, 2 Livestock, 7 Manufacturing plants, 4 Mines/Rigs), each displaying its specific goods/products pills inspired by the Virtonomics, Ticarium, and Sim Companies spreadsheets.</li>
+      <li><strong>v0.8.2:</strong> Continuous per-minute sales engine driven by Quality, Virtonomics marketing truth-check, price elasticity, and Research.</li>
     </ul>
     <h2>Live Ledger</h2>
     <div class="log-list" id="event-log"></div>
@@ -283,12 +278,12 @@ const DEFAULT_STATE = () => ({
   inventory: defaultInventory(), commodities: defaultCommodities(),
   subsidiaries: [
     {
-      id: "sub-1", name: "Dallas Starter Retail", sector: "retail", cityId: "dal",
+      id: "sub-1", name: "Dallas Grocery Store", sector: "retail_grocery", cityId: "dal",
       quality: 10, priceMult: 1.0, reputation: 70, supplySource: "npc",
       employees: 12, techLvl: 1, pendingItems: 0, lastProfit: 0
     }
   ],
-  logs: [{ day: 1, type: "system", text: "v0.8.2 loaded. Sales run continuously per minute based on Q, marketing & research." }]
+  logs: [{ day: 1, type: "system", text: "v0.8.3 loaded with full ascending-cost sector catalogs." }]
 });
 
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || DEFAULT_STATE();
@@ -304,10 +299,10 @@ function addLog(type, text) { state.logs.unshift({ day: Math.floor(state.day), t
 
 function getBranchTechMult(sectorId) {
   const tech = state.techLevels || {};
-  if (["farming", "forestry", "cotton_farm"].includes(sectorId)) return 1 + (tech.agri_genetics || 0) * 0.06;
+  if (["farming", "forestry", "cotton_farm", "coffee_plantation"].includes(sectorId)) return 1 + (tech.agri_genetics || 0) * 0.06;
   if (["livestock", "ranch_meat"].includes(sectorId)) return 1 + (tech.animal_husbandry || 0) * 0.06;
-  if (["mining", "coal_mine"].includes(sectorId)) return 1 + (tech.mining_drills || 0) * 0.07;
-  if (sectorId === "retail") return 1 + (tech.sales_speed || 0) * 0.04;
+  if (["mining", "coal_mine", "oil_rig", "precious_mine"].includes(sectorId)) return 1 + (tech.mining_drills || 0) * 0.07;
+  if (sectorId.startsWith("retail")) return 1 + (tech.sales_speed || 0) * 0.04;
   return 1.0;
 }
 
@@ -322,7 +317,7 @@ function settleMinutes(minutes) {
   let totalNet = 0;
 
   for (const sub of state.subsidiaries) {
-    const sec = secCatalog[sub.sector] || secCatalog.retail;
+    const sec = secCatalog[sub.sector] || secCatalog.retail_grocery;
     const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
     const rate = VIRTO_MARKET_ENGINE.getSalesRatePerMinute(sub, city, state, INDUSTRIES_CATALOG, RESEARCH_CATALOG);
     sub.pendingItems = (sub.pendingItems || 0) + rate.itemsPerMin * minutes;
@@ -333,7 +328,7 @@ function settleMinutes(minutes) {
 
     const batchFraction = sold / Math.max(1, sec.dailyOutput);
     const inputs = SUPPLY_CHAIN_ENGINE.resolveInputs(sub, sec, state, GOODS_CATALOG, RESEARCH_CATALOG);
-    const produced = SUPPLY_CHAIN_ENGINE.applyProductionAndSpoilage(sub, sec, state, GOODS_CATALOG);
+    SUPPLY_CHAIN_ENGINE.applyProductionAndSpoilage(sub, sec, state, GOODS_CATALOG);
 
     const wageMult = POPULATION_ECONOMY.getEffectiveWage(city, state) * Math.max(0.55, 1 - (tech.automation_eng || 0) * 0.03);
     const freightTechMult = Math.max(0.45, 1 - (tech.logistics_route || 0) * 0.035);
@@ -348,7 +343,6 @@ function settleMinutes(minutes) {
     sub.lastProfit = (sub.lastProfit || 0) + net;
     sub.quality = rate.quality;
     totalNet += net;
-    void produced;
   }
 
   const overhead = (HOPPEAN_ENGINE.getExecutivePayroll(state) + state.debt * (HOPPEAN_ENGINE.getRealRate(state) / 360) + (state.marketingBudget || 0)) * dayFraction;
@@ -365,22 +359,13 @@ function liveTick() {
   const now = Date.now();
   const elapsedMin = (now - (state.lastTickMs || now)) / 60000;
   state.lastTickMs = now;
-  if (elapsedMin >= 0.05) {
-    settleMinutes(Math.min(elapsedMin, 120));
-    saveState();
-  }
+  if (elapsedMin >= 0.05) { settleMinutes(Math.min(elapsedMin, 120)); saveState(); }
   renderAll();
 }
-
-function simStepMinutes(mins) {
-  settleMinutes(mins);
-  state.lastTickMs = Date.now();
-  saveState();
-  renderAll();
-}
-
+function simStepMinutes(mins) { settleMinutes(mins); state.lastTickMs = Date.now(); saveState(); renderAll(); }
 function adjEmp(subId, delta) { const s = state.subsidiaries.find(x => x.id === subId); if (s) { s.employees = Math.max(1, (s.employees || 10) + delta); saveState(); renderAll(); } }
 function adjPrice(subId, delta) { const s = state.subsidiaries.find(x => x.id === subId); if (s) { s.priceMult = Math.max(0.6, Math.min(1.6, Number(((s.priceMult || 1) + delta).toFixed(2)))); saveState(); renderAll(); } }
+
 function buySector(sectorId) {
   const sec = INDUSTRIES_CATALOG.sectors[sectorId];
   if (!sec || sec.unlockTier > state.unlockedTier || state.cash < sec.cost) return;
@@ -468,19 +453,48 @@ async function pullFromCloud() {
   } catch (e) { el.textContent = "Load error"; }
 }
 
-function renderUnitCards(sectorIds, containerId) {
-  const subs = state.subsidiaries.filter(s => sectorIds.includes(s.sector));
+function renderBuildCatalog(category, containerId) {
+  const items = Object.entries(INDUSTRIES_CATALOG.sectors)
+    .filter(([k, v]) => k !== "retail" && v.category === category)
+    .map(([, v]) => v)
+    .sort((a, b) => a.cost - b.cost);
+
+  const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
+  document.getElementById(containerId).innerHTML = items.map(sec => {
+    const locked = sec.unlockTier > state.unlockedTier;
+    const cantAfford = state.cash < sec.cost;
+    const pills = (sec.goodsSold || []).map(g => `<span class="pill">${g}</span>`).join("");
+    return `<div class="sub-card">
+      <h3>${sec.label} <span class="badge">${fmt(sec.cost)}</span></h3>
+      <div class="muted">${sec.desc || ""}</div>
+      <div class="goods-pills">${pills}</div>
+      <div class="muted">Tier ${sec.unlockTier} • Base out: ${sec.dailyOutput}/d • Est margin: ${fmt(sec.baseRev - sec.baseCost)}/d</div>
+      <button style="margin-top:8px;" class="${!locked && !cantAfford ? 'primary' : ''}" ${locked || cantAfford ? 'disabled' : ''} onclick="buySector('${sec.id}')">
+        ${locked ? 'Unlock Tier ' + sec.unlockTier + ' First' : 'Build in ' + city.name + ' (' + fmt(sec.cost) + ')'}
+      </button>
+    </div>`;
+  }).join("");
+}
+
+function renderUnitCards(category, containerId) {
+  const subs = state.subsidiaries.filter(s => {
+    const sec = INDUSTRIES_CATALOG.sectors[s.sector];
+    return sec && sec.category === category;
+  });
   const el = document.getElementById(containerId);
-  if (!subs.length) { el.innerHTML = `<div class="muted">No units built in this category yet. Unlock the tier on the Map tab and build one above.</div>`; return; }
+  if (!subs.length) { el.innerHTML = `<div class="muted">No active units in this category yet. Build one from the catalog above.</div>`; return; }
   el.innerHTML = subs.map(s => {
+    const sec = INDUSTRIES_CATALOG.sectors[s.sector] || INDUSTRIES_CATALOG.sectors.retail_grocery;
     const city = CITIES.find(c => c.id === s.cityId) || CITIES[0];
     const r = VIRTO_MARKET_ENGINE.getSalesRatePerMinute(s, city, state, INDUSTRIES_CATALOG, RESEARCH_CATALOG);
     const pct = Math.min(100, Math.round((s.pendingItems || 0) * 100));
+    const pills = (sec.goodsSold || []).slice(0, 5).map(g => `<span class="pill">${g}</span>`).join("");
     return `<div class="sub-card">
       <h3>${s.name} <span class="badge">${r.itemsPerMin.toFixed(2)} items/min</span></h3>
+      <div class="goods-pills">${pills}</div>
       <div class="muted">${r.itemsPerHour.toFixed(1)}/hr • Q: <strong>${r.quality.toFixed(1)}%</strong> • Price: <strong>${(s.priceMult||1).toFixed(2)}x</strong> • Emp: <strong>${s.employees||10}</strong></div>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-      <div class="muted">Next whole-unit sale: ${pct}% • Mkt boost: ${r.mktMult.toFixed(2)}x • Speed: ${r.speedMult.toFixed(2)}x</div>
+      <div class="muted">Next whole-unit sale: ${pct}% • Mkt boost: ${r.mktMult.toFixed(2)}x</div>
       <div class="form-row" style="margin-top:8px;">
         <button onclick="adjPrice('${s.id}', -0.05)">-5% Price</button>
         <button onclick="adjPrice('${s.id}', 0.05)">+5% Price</button>
@@ -542,11 +556,10 @@ function renderAll() {
       <tbody>${mkt.npcs.map(n => `<tr><td>${n.name}</td><td>${n.sector}</td><td>${Math.round(n.share*100)}%</td><td>${n.supply.toLocaleString()}</td><td>${n.priceMult.toFixed(2)}x</td><td>${n.quality}%</td></tr>`).join("")}</tbody>
     </table>`;
 
-  renderUnitCards(["retail"], "list-retail");
-  renderUnitCards(["farming", "forestry", "cotton_farm"], "list-farms");
-  renderUnitCards(["livestock", "ranch_meat"], "list-livestock");
-  renderUnitCards(["manufacturing", "food_plant", "textile_mill", "sawmill_furniture", "electronics_fab", "oil_refinery"], "list-manufacturing");
-  renderUnitCards(["mining", "coal_mine"], "list-mining");
+  ["retail", "farms", "livestock", "manufacturing", "mining"].forEach(cat => {
+    renderBuildCatalog(cat, "build-" + cat);
+    renderUnitCards(cat, "list-" + cat);
+  });
 
   document.getElementById("research-container").innerHTML = Object.entries(VIRTO_MARKET_ENGINE.techTree).map(([id, t]) => {
     const lvl = state.techLevels[id] || 0;
