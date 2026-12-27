@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.12.0</title>
+  <title>Sovereign Holding — v0.12.1</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -69,7 +69,7 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.12.0 • Unified Hoppean + Dual R&amp;D + Population Economy + Per-SKU Valuation</span>
+    <span>v0.12.1 • Unified Hoppean + Dual R&amp;D + Global Tracks + Population Economy + Per-SKU Valuation</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1.0</strong></div>
@@ -199,7 +199,7 @@ const RETAIL_SKUS = {
   retail_luxury:      ["jewelry"]
 };
 
-const STORAGE_KEY = "sovereign_holding_v012_0";
+const STORAGE_KEY = "sovereign_holding_v012_1";
 const SLOT_PREFIX = "sovereign_holding_slot_";
 let activeComponent = "retail";
 
@@ -229,7 +229,7 @@ function normalizeState(raw) {
   const base = makeDefaultState();
   if (!raw || typeof raw !== "object") return base;
   const s = { ...base, ...raw };
-  s.version = "0.12.0";
+  s.version = "0.12.1";
   s.cash = Number.isFinite(Number(s.cash)) ? Number(s.cash) : 250000;
   s.day = Number.isFinite(Number(s.day)) ? Number(s.day) : 1;
   s.unlockedTier = Math.max(1, Math.min(5, Number(s.unlockedTier) || 1));
@@ -248,6 +248,7 @@ function normalizeState(raw) {
 
 let state = normalizeState(JSON.parse(
   localStorage.getItem(STORAGE_KEY) ||
+  localStorage.getItem("sovereign_holding_v012_0") ||
   localStorage.getItem("sovereign_holding_v011_1") ||
   localStorage.getItem("sovereign_holding_v010") ||
   "null"
@@ -289,6 +290,12 @@ function settleMinutes(minutes) {
   const mods = typeof HOPPEAN_ENGINE !== "undefined"
     ? HOPPEAN_ENGINE.getCanonicalModifiers(state, LAB_RD_ENGINE)
     : { outputMult: 1.0, spoilageMult: 1.0, freightMult: 1.0, retailMarginBonus: 0, dailySharedFee: 0, marketingBudget: 0 };
+  const salesSpeedMult = typeof LAB_RD_ENGINE !== "undefined" && LAB_RD_ENGINE.getSalesSpeedMult
+    ? LAB_RD_ENGINE.getSalesSpeedMult(state)
+    : 1.0;
+  const bomCostMult = typeof LAB_RD_ENGINE !== "undefined" && LAB_RD_ENGINE.getBomCostMult
+    ? LAB_RD_ENGINE.getBomCostMult(state)
+    : 1.0;
 
   let totalNet = 0;
 
@@ -301,7 +308,7 @@ function settleMinutes(minutes) {
       let ipmTotal = 0;
       for (const goodId of skus) {
         const r = VIRTO_MARKET_ENGINE.getSkuSalesPerMin(sub, goodId, city, state, RECIPES_CATALOG, LAB_RD_ENGINE);
-        let rate = r.itemsPerMin * mods.outputMult;
+        let rate = r.itemsPerMin * mods.outputMult * salesSpeedMult;
         if (typeof POPULATION_ECONOMY !== "undefined") {
           const cat = RECIPES_CATALOG[goodId]?.category || "retail";
           const cityCapPerMin = POPULATION_ECONOMY.getSkuDemandUnits(
@@ -346,8 +353,9 @@ function settleMinutes(minutes) {
         const val = SUPPLY_CHAIN_ENGINE.getSkuValuation(outGood, state, RECIPES_CATALOG);
         state.skuValuation[outGood] = val.totalValue;
         state.marketPressure[outGood] = (state.marketPressure[outGood] || 0) - made * 0.001;
-        totalNet -= (res.totalCost + res.freightCost);
-        sub.lastProfit = (sub.lastProfit || 0) - (res.totalCost + res.freightCost);
+        const bomTotal = (res.totalCost + res.freightCost) * bomCostMult;
+        totalNet -= bomTotal;
+        sub.lastProfit = (sub.lastProfit || 0) - bomTotal;
       }
     }
   }
@@ -376,7 +384,7 @@ function liveTick() {
 }
 function simStepMinutes(m) { settleMinutes(m); state.lastTickMs = Date.now(); save(); renderAll(); }
 function resetGame() {
-  if (!confirm("Reset v0.12.0 to Day 1?")) return;
+  if (!confirm("Reset v0.12.1 to Day 1?")) return;
   state = makeDefaultState(); save(); renderAll(); setSaveStatus("Reset to Day 1.");
 }
 function unlockTier(tier) {
@@ -415,6 +423,14 @@ function upgradeComputeCluster() {
   if (state.cash < cost) return;
   state.cash -= cost; state.lab.computeClusterLevel = (state.lab.computeClusterLevel || 0) + 1;
   addLog("Compute", `Upgraded R&D Compute Cluster to Lvl ${state.lab.computeClusterLevel}`); save(); renderAll();
+}
+function upgradeGlobalTrack(trackId) {
+  const res = LAB_RD_ENGINE.upgradeGlobalTrack(state, trackId);
+  if (!res.ok) return alert(res.reason);
+  const label = LAB_RD_ENGINE.tracks[trackId]?.label || trackId;
+  addLog("R&D", `Upgraded ${label} to Lvl ${res.level} (${fmt(res.cost)})`);
+  save();
+  renderAll();
 }
 function sellSkuPct(goodId, pct) {
   const res = SUPPLY_CHAIN_ENGINE.sellSkuPercentage(goodId, pct, state, RECIPES_CATALOG);
@@ -510,12 +526,36 @@ function renderComponentStage() {
     const cCost = LAB_RD_ENGINE.getComputeClusterCost(cLvl);
     const factoryIds = ["farming", "livestock", "food_plant", "sawmill_furniture", "textile_mill", "manufacturing", "oil_refinery", "electronics_fab", "auto_plant", "mining"];
     const keyGoods = ["bread", "packaged_food", "clothing", "furniture", "tools", "medicines", "smartphones", "cars", "jewelry", "steel", "chips", "fuel"];
+    const globalTrackEntries = Object.entries(LAB_RD_ENGINE.tracks || {});
+    const globalTracksHtml = `
+      <div style="margin-bottom:12px;">
+        <h3 style="margin-bottom:6px;">Global Holding Tracks</h3>
+        <div class="sub-grid">${globalTrackEntries.map(([id, t]) => {
+          const lvl = state.lab.globalTracks?.[id] || 0;
+          const maxed = lvl >= t.maxLevel;
+          const cost = LAB_RD_ENGINE.getTrackUpgradeCost(id, lvl);
+          const effectText = id === "sales_speed"
+            ? `Sales ${LAB_RD_ENGINE.getSalesSpeedMult(lvl).toFixed(2)}x`
+            : id === "bom_yield"
+              ? `BOM Cost ${LAB_RD_ENGINE.getBomCostMult(lvl).toFixed(3)}x`
+              : `Baseline Q ${LAB_RD_ENGINE.getPlayerQualityPct(lvl)}%`;
+          return `<div class="sub-card">
+            <h3>${t.label} <span class="badge">L${lvl}/${t.maxLevel}</span></h3>
+            <div class="muted">${t.desc}</div>
+            <div class="muted" style="margin-top:4px;">${effectText}</div>
+            <button style="margin-top:6px;" ${maxed || state.cash < cost ? "disabled" : 'class="primary"'} onclick="upgradeGlobalTrack('${id}')">
+              ${maxed ? "Maxed" : "Upgrade (" + fmt(cost) + ")"}
+            </button>
+          </div>`;
+        }).join("")}</div>
+      </div>`;
     bodyEl.innerHTML = `
       <div class="form-row" style="margin-bottom:10px;">
         <button onclick="upgradeLab()">Upgrade Lab (${fmt(40000 * state.lab.labLevel)})</button>
         <button onclick="hireScientist()">Hire +3 Scientists ($15,000)</button>
         <button class="primary" ${state.cash < cCost ? 'disabled' : ''} onclick="upgradeComputeCluster()">Compute Cluster Lvl ${cLvl + 1} (${fmt(cCost)})</button>
       </div>
+      ${globalTracksHtml}
       <div class="grid-2">
         <div><h3 style="margin-bottom:6px;">Factory Tech</h3><div class="sub-grid">${factoryIds.map(id => {
           const lvl = state.lab.factoryTech[id] || 0, cost = LAB_RD_ENGINE.getProjectCost("factory", lvl);
@@ -608,10 +648,11 @@ function renderMyCompany() {
   const shared = LAB_RD_ENGINE.getSharedServicesSummary(state);
   const completedFactory = Object.entries(state.lab.factoryTech || {}).filter(([, v]) => v > 0).map(([k, v]) => `<span class="pill">Factory ${k} T${v}</span>`);
   const completedGoods = Object.entries(state.lab.goodsQuality || {}).filter(([, v]) => v > 0).map(([k, v]) => `<span class="pill">SKU ${k} Q+${(v*3.5).toFixed(1)}%</span>`);
+  const completedTracks = Object.entries(state.lab.globalTracks || {}).filter(([, v]) => v > 0).map(([k, v]) => `<span class="pill">Track ${k} L${v}</span>`);
   document.getElementById("co-lab-summary").innerHTML = `
     <div><strong>Active Research:</strong> ${p ? `${p.kind} → ${p.targetId} Lvl ${p.targetLvl} (${Math.round(p.progress)}%, ${LAB_RD_ENGINE.getStageLabel(p.stage)})` : "Idle"}</div>
     <div class="muted">Bonuses: Compute ${LAB_RD_ENGINE.getComputeSpeedMult(state).toFixed(2)}x • Hub Overhead -${Math.round(shared.overheadDiscount*100)}% • Retail Margin +${Math.round(shared.retailMarginBonus*100)}%</div>`;
-  document.getElementById("co-lab-completed").innerHTML = (completedFactory.concat(completedGoods)).join("") || `<span class="muted">No completed research yet.</span>`;
+  document.getElementById("co-lab-completed").innerHTML = (completedTracks.concat(completedFactory, completedGoods)).join("") || `<span class="muted">No completed research yet.</span>`;
 }
 
 function renderAll() {
