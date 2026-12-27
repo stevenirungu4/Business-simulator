@@ -7,16 +7,17 @@ const POPULATION_ECONOMY = {
   ],
 
   getCityPopulation(city, state) {
-    const basePop = Math.round(city.demandBase * 12);
-    const localSubs = (state.subsidiaries || []).filter(s => s.cityId === city.id).length;
+    const basePop = Math.round((city?.demandBase || 10000) * 12);
+    const localSubs = (state?.subsidiaries || []).filter(s => s.cityId === city?.id).length;
     const growthMult = 1 + Math.min(0.45, localSubs * 0.04);
     return Math.round(basePop * growthMult);
   },
 
   getEffectiveWage(city, state) {
-    const localSubs = (state.subsidiaries || []).filter(s => s.cityId === city.id).length;
+    const baseWage = Number.isFinite(Number(city?.wage)) ? Number(city.wage) : 1.0;
+    const localSubs = (state?.subsidiaries || []).filter(s => s.cityId === city?.id).length;
     const laborTightness = 1 + Math.max(0, localSubs - 1) * 0.045;
-    return city.wage * laborTightness;
+    return baseWage * laborTightness;
   },
 
   getSkuDemandUnits(city, skuCategory, priceMult, quality, reputation, state, salesSpeedMult = 1.0) {
@@ -32,6 +33,10 @@ const POPULATION_ECONOMY = {
     const priceEffect = Math.max(0.35, Math.min(1.6, 1 / Math.pow(Math.max(0.5, priceMult), avgElasticity)));
     const qualityEffect = 0.72 + (quality * 0.08) + (reputation / 400);
 
-    return pop * perCapitaBase * city.wealth * priceEffect * qualityEffect * salesSpeedMult;
+    return pop * perCapitaBase * (city?.wealth || 1.0) * priceEffect * qualityEffect * salesSpeedMult;
   }
 };
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = POPULATION_ECONOMY;
+}
