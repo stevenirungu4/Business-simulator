@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.9.0</title>
+  <title>Sovereign Holding — v0.10.0</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -16,7 +16,7 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--text); line-height: 1.45;
-      padding: 12px; max-width: 1240px; margin: 0 auto;
+      padding: 12px; max-width: 1260px; margin: 0 auto;
     }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -28,7 +28,7 @@
     .kpis { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.84rem; }
     .kpi label { display: block; color: var(--muted); font-size: 0.65rem; text-transform: uppercase; }
     .kpi strong { font-size: 0.92rem; }
-    .pos { color: var(--green); } .neg { color: var(--red); } .muted { color: var(--muted); font-size: 0.75rem; }
+    .pos { color: var(--green); } .neg { color: var(--red); } .warn { color: var(--amber); } .muted { color: var(--muted); font-size: 0.75rem; }
     .controls, nav.tabs, .form-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     nav.tabs { margin-bottom: 12px; }
     button {
@@ -39,7 +39,7 @@
     button.active, button.primary { background: var(--accent); color: #06131f; border-color: var(--accent); font-weight: 600; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .tab-panel { display: none; } .tab-panel.active { display: block; }
-    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; }
     @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
     .card h2 { font-size: 0.94rem; margin-bottom: 10px; color: var(--accent); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
@@ -54,12 +54,17 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
     th, td { text-align: left; padding: 6px 5px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
+    textarea {
+      width: 100%; min-height: 150px; background: #0f1419; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: monospace; font-size: 0.75rem;
+    }
     .log-list { max-height: 240px; overflow-y: auto; font-size: 0.76rem; }
     .log-entry { padding: 5px 6px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
-    svg.us-map { width: 100%; height: auto; display: block; background: #101720; border: 1px solid var(--border); border-radius: 8px; }
+    svg.us-map { width: 100%; height: auto; display: block; background: #0d151e; border: 1px solid var(--border); border-radius: 8px; }
     .city-node { cursor: pointer; }
     .city-node circle { stroke: #0f1419; stroke-width: 2; }
     .city-node text { font-size: 11px; fill: var(--text); font-weight: 600; pointer-events: none; }
+    .status-msg { font-size: 0.78rem; margin-top: 6px; color: var(--green); }
   </style>
 </head>
 <body>
@@ -67,18 +72,19 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.9.0 • Dual R&amp;D (Virtonomics Factory Tech + Ticarium Goods Q) • Quality Inheritance • Per-SKU Elasticity • Dynamic Markets</span>
+    <span>v0.10.0 • Dual R&amp;D + Compute Cluster &amp; Shared Services • Accurate US Map • Save/Load Manager</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1.0</strong></div>
     <div class="kpi"><label>Treasury</label><strong id="kpi-cash">$250,000</strong></div>
     <div class="kpi"><label>Sales Rate</label><strong id="kpi-rate-pm">0.00/m</strong></div>
+    <div class="kpi"><label>Shared Hubs</label><strong id="kpi-hubs">0</strong></div>
     <div class="kpi"><label>Active Lab</label><strong id="kpi-lab">Idle</strong></div>
   </div>
   <div class="controls">
     <button class="primary" onclick="simStepMinutes(60)">+1h Sim Step</button>
     <button onclick="simStepMinutes(600)">+10h Step</button>
-    <button onclick="resetGame()">Reset</button>
+    <button onclick="quickSaveSlot(1)">Quick Save</button>
   </div>
 </header>
 
@@ -91,21 +97,51 @@
   <button onclick="showTab('manufacturing', this)">Manufacturing (7)</button>
   <button onclick="showTab('mining', this)">Mining (4)</button>
   <button onclick="showTab('warehouse', this)">Warehouse &amp; Markets</button>
+  <button onclick="showTab('saveload', this)">Save / Load</button>
   <button onclick="showTab('log', this)">Changelog &amp; Ledger</button>
 </nav>
 
 <section id="tab-map" class="tab-panel active">
   <div class="grid-2">
     <div class="card">
-      <h2>US Hub Map <span class="muted">Pick a city before building</span></h2>
-      <svg class="us-map" viewBox="0 0 800 460">
-        <path d="M85,95 L180,65 L350,65 L520,75 L640,95 L725,130 L740,185 L685,235 L695,335 L650,395 L605,365 L560,340 L480,355 L420,415 L365,390 L315,355 L215,345 L115,315 L65,245 L55,155 Z" fill="#18222d" stroke="#2d3c4e" stroke-width="2" />
+      <h2>US Hub Map <span class="muted">Pick a city before building • 3+ units/city = Shared Services Hub</span></h2>
+      <svg class="us-map" viewBox="0 0 960 560" aria-label="United States Map">
+        <!-- Subtle graticule lines -->
+        <g stroke="#182433" stroke-width="1">
+          <line x1="0" y1="140" x2="960" y2="140" /><line x1="0" y1="280" x2="960" y2="280" /><line x1="0" y1="420" x2="960" y2="420" />
+          <line x1="240" y1="0" x2="240" y2="560" /><line x1="480" y1="0" x2="480" y2="560" /><line x1="720" y1="0" x2="720" y2="560" />
+        </g>
+        <!-- Contiguous US outline (Pacific NW, CA coast, Baja border, Gulf, FL peninsula, Atlantic, NE, Great Lakes, N border) -->
+        <path d="
+          M 118,92 L 178,98 L 210,104 L 312,110 L 420,114 L 542,116 L 605,126 L 642,158 L 682,172
+          L 744,178 L 788,154 L 836,136 L 866,148 L 886,174 L 856,204 L 838,228 L 816,254
+          L 794,284 L 762,318 L 758,354 L 788,392 L 824,442 L 838,488 L 816,512 L 792,494
+          L 772,452 L 744,424 L 694,426 L 644,432 L 598,454 L 566,492 L 538,476 L 518,434
+          L 474,424 L 424,418 L 368,396 L 318,376 L 266,356 L 220,342 L 176,338 L 146,312
+          L 124,264 L 106,214 L 112,162 Z"
+          fill="#172433" stroke="#3b526b" stroke-width="2.2" stroke-linejoin="round" />
+        <!-- Key regional borders (Texas panhandle, Great Lakes cutout, Florida panhandle) -->
+        <path d="M 542,116 L 552,158 L 592,188 L 646,192 L 692,218 L 732,216" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
+        <path d="M 420,114 L 422,276 L 542,282 L 546,356 L 474,424" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
+        <path d="M 210,104 L 226,258 L 348,266 L 348,388" fill="none" stroke="#293b4f" stroke-width="1.3" stroke-dasharray="4,3" />
+        <!-- Alaska inset -->
+        <g transform="translate(26,435) scale(0.55)">
+          <rect x="0" y="0" width="210" height="175" rx="8" fill="#121c27" stroke="#2b3d52" />
+          <path d="M 22,120 L 42,74 L 84,38 L 138,44 L 166,78 L 194,118 L 154,132 L 112,116 L 62,134 Z" fill="#172433" stroke="#3b526b" stroke-width="2" />
+          <text x="10" y="164" fill="#8b9bb0" font-size="18">AK (Inset)</text>
+        </g>
+        <!-- Hawaii inset -->
+        <g transform="translate(245,485) scale(0.55)">
+          <rect x="0" y="0" width="140" height="85" rx="8" fill="#121c27" stroke="#2b3d52" />
+          <circle cx="30" cy="52" r="7" fill="#3b526b" /><circle cx="58" cy="44" r="9" fill="#3b526b" /><circle cx="98" cy="30" r="13" fill="#3b526b" />
+          <text x="12" y="76" fill="#8b9bb0" font-size="18">HI (Inset)</text>
+        </g>
         <g id="map-cities"></g>
       </svg>
       <div id="unlock-ladder" class="form-row" style="margin-top:10px;"></div>
     </div>
     <div class="card">
-      <h2>City Competition &amp; Demand</h2>
+      <h2>City Competition &amp; Shared Services</h2>
       <div id="city-market-panel"></div>
     </div>
   </div>
@@ -113,11 +149,13 @@
 
 <section id="tab-lab" class="tab-panel">
   <div class="card">
-    <h2>Active R&amp;D Laboratory <span id="lab-stats" class="muted"></span></h2>
+    <h2>Active R&amp;D Laboratory &amp; Compute Cluster <span id="lab-stats" class="muted"></span></h2>
     <div id="active-project-panel"></div>
+    <div id="shared-services-panel" style="margin-top:10px; font-size:0.8rem;"></div>
     <div class="form-row" style="margin-top:10px;">
       <button onclick="upgradeLab()">Upgrade Lab (+Speed)</button>
       <button onclick="hireScientist()">Hire +3 Scientists ($15k)</button>
+      <button id="btn-compute" class="primary" onclick="upgradeComputeCluster()">Upgrade Compute Cluster</button>
     </div>
   </div>
   <div class="grid-2">
@@ -136,22 +174,18 @@
   <div class="card"><h2>Build Retail Store (Ascending Expense)</h2><div id="build-retail" class="sub-grid"></div></div>
   <div class="card"><h2>Your Retail Stores (Per-SKU Demand &amp; Elasticity)</h2><div id="list-retail" class="sub-grid"></div></div>
 </section>
-
 <section id="tab-farms" class="tab-panel">
   <div class="card"><h2>Build Farm / Forestry</h2><div id="build-farms" class="sub-grid"></div></div>
   <div class="card"><h2>Your Active Farms</h2><div id="list-farms" class="sub-grid"></div></div>
 </section>
-
 <section id="tab-livestock" class="tab-panel">
   <div class="card"><h2>Build Livestock Ranch</h2><div id="build-livestock" class="sub-grid"></div></div>
   <div class="card"><h2>Your Active Livestock Ranches</h2><div id="list-livestock" class="sub-grid"></div></div>
 </section>
-
 <section id="tab-manufacturing" class="tab-panel">
   <div class="card"><h2>Build Manufacturing Plant</h2><div id="build-manufacturing" class="sub-grid"></div></div>
   <div class="card"><h2>Your Active Manufacturing Plants</h2><div id="list-manufacturing" class="sub-grid"></div></div>
 </section>
-
 <section id="tab-mining" class="tab-panel">
   <div class="card"><h2>Build Mine / Extraction Rig</h2><div id="build-mining" class="sub-grid"></div></div>
   <div class="card"><h2>Your Active Mines &amp; Rigs</h2><div id="list-mining" class="sub-grid"></div></div>
@@ -160,7 +194,7 @@
 <section id="tab-warehouse" class="tab-panel">
   <div class="card">
     <h2>Internal Buffer Warehouse &amp; Dynamic Spot Market</h2>
-    <p class="muted" style="margin-bottom:8px;">Factories pull from your warehouse first (lower internal freight) and fall back to the spot market when empty. Buying/selling nudges dynamic prices.</p>
+    <p class="muted" style="margin-bottom:8px;">Factories pull from your warehouse first (lower internal freight) and fall back to the spot market when empty.</p>
     <table>
       <thead><tr><th>Good</th><th>Stage</th><th>Stock</th><th>Inherited Q</th><th>Spot Price</th><th>BOM Inputs</th><th>Action</th></tr></thead>
       <tbody id="warehouse-table"></tbody>
@@ -168,12 +202,36 @@
   </div>
 </section>
 
+<section id="tab-saveload" class="tab-panel">
+  <div class="grid-2">
+    <div class="card">
+      <h2>Save Slots &amp; Quick Backup</h2>
+      <div id="save-slots-list" class="sub-grid"></div>
+      <div class="form-row" style="margin-top:12px;">
+        <button class="primary" onclick="downloadSaveJSON()">Download JSON Backup</button>
+        <button onclick="document.getElementById('file-import').click()">Import JSON File</button>
+        <input id="file-import" type="file" accept=".json,application/json" style="display:none" onchange="importSaveFile(event)" />
+        <button onclick="resetGame()">Reset to Day 1</button>
+      </div>
+      <div id="saveload-status" class="status-msg"></div>
+    </div>
+    <div class="card">
+      <h2>Raw Save JSON (Copy / Paste)</h2>
+      <textarea id="save-json-box" spellcheck="false"></textarea>
+      <div class="form-row" style="margin-top:8px;">
+        <button onclick="exportToBox()">Refresh JSON</button>
+        <button class="primary" onclick="loadFromBox()">Load JSON from Box</button>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="tab-log" class="tab-panel">
   <div class="card">
-    <h2>Changelog</h2>
+    <h2>Changelog &amp; Audit Notes</h2>
     <ul style="margin-left:18px; font-size:0.8rem; color:#cbd5e1; margin-bottom:12px;">
-      <li><strong>v0.9.0 (2026-12-27):</strong> Added <code>recipes-catalog.js</code> (27 goods across Stages 1→2→3), <code>lab-rd-engine.js</code> (dual Virtonomics Factory Tech + Ticarium Goods Quality R&amp;D with timed 3-stage lab), Quality Inheritance, Internal Buffering &amp; B2B Fallback, Dynamic Input Markets, and Per-SKU Demand &amp; Price Elasticity.</li>
-      <li><strong>v0.8.3:</strong> Ascending-cost building catalogs for Retail (10), Farms (4), Livestock (2), Manufacturing (7), and Mining (4).</li>
+      <li><strong>v0.10.0 (2026-12-27):</strong> Added Google-inspired Lab Compute Cluster, Tata-inspired Hub Shared Services (3+ units/city cuts freight/overhead &amp; boosts retail margin), more accurate contiguous US map with AK/HI insets, restored full Save/Load tab (slots, JSON export/import, copy/paste), and fixed retail cashflow/inventory balance &amp; state migration guards.</li>
+      <li><strong>v0.9.0:</strong> Dual R&amp;D Lab, Quality Inheritance, Internal Buffering &amp; B2B Fallback, Dynamic Input Markets, Per-SKU Demand &amp; Price Elasticity.</li>
     </ul>
     <h2>Live Ledger</h2>
     <div class="log-list" id="event-log"></div>
@@ -186,18 +244,18 @@
 <script src="./supply-chain-engine.js"></script>
 <script src="./virto-market-engine.js"></script>
 <script>
+// Accurate relative positions inside contiguous US SVG (960x560)
 const CITIES = [
-  { id: "nyc", name: "New York", x: 675, y: 155, wealth: 1.35, demandBase: 14000 },
-  { id: "atl", name: "Atlanta",  x: 590, y: 290, wealth: 1.00, demandBase: 9500 },
-  { id: "mia", name: "Miami",    x: 650, y: 365, wealth: 1.12, demandBase: 9000 },
-  { id: "chi", name: "Chicago",  x: 515, y: 150, wealth: 1.10, demandBase: 11000 },
-  { id: "dal", name: "Dallas",   x: 410, y: 310, wealth: 1.05, demandBase: 10500 },
-  { id: "den", name: "Denver",   x: 300, y: 195, wealth: 1.08, demandBase: 7200 },
-  { id: "lax", name: "Los Angeles", x: 120, y: 255, wealth: 1.25, demandBase: 13000 },
-  { id: "sea", name: "Seattle",  x: 115, y: 95,  wealth: 1.22, demandBase: 7800 }
+  { id: "nyc", name: "New York",      x: 822, y: 205, wealth: 1.35, demandBase: 14000 },
+  { id: "atl", name: "Atlanta",       x: 726, y: 356, wealth: 1.00, demandBase: 9500 },
+  { id: "mia", name: "Miami",         x: 794, y: 472, wealth: 1.12, demandBase: 9000 },
+  { id: "chi", name: "Chicago",       x: 642, y: 212, wealth: 1.10, demandBase: 11000 },
+  { id: "dal", name: "Dallas",        x: 518, y: 382, wealth: 1.05, demandBase: 10500 },
+  { id: "den", name: "Denver",        x: 382, y: 266, wealth: 1.08, demandBase: 7200 },
+  { id: "lax", name: "Los Angeles",   x: 162, y: 318, wealth: 1.25, demandBase: 13000 },
+  { id: "sea", name: "Seattle",       x: 162, y: 128, wealth: 1.22, demandBase: 7800 }
 ];
 
-// Map retail store types to primary recipe SKUs they sell
 const RETAIL_SKUS = {
   retail_grocery:     ["bread", "milk", "eggs", "meat", "packaged_food"],
   retail_fuel:        ["fuel"],
@@ -211,32 +269,54 @@ const RETAIL_SKUS = {
   retail_luxury:      ["jewelry"]
 };
 
-const STORAGE_KEY = "sovereign_holding_v09";
+const STORAGE_KEY = "sovereign_holding_v010";
+const SLOT_PREFIX = "sovereign_holding_slot_";
+
 function makeDefaultState() {
   const inv = {}, invQ = {}, comm = {};
   for (const [id, r] of Object.entries(RECIPES_CATALOG)) {
     inv[id] = 0; invQ[id] = r.npcQ || 10; comm[id] = { price: r.basePrice, prev: r.basePrice };
   }
   return {
+    version: "0.10.0",
     day: 1, lastTickMs: Date.now(), cash: 250000, unlockedTier: 1, selectedCityId: "dal",
     marketingBudget: 0, inventory: inv, inventoryQuality: invQ, commodities: comm, marketPressure: {},
     lab: LAB_RD_ENGINE.defaultLabState(),
     subsidiaries: [
       { id: "sub-1", name: "Dallas Grocery Store", sector: "retail_grocery", cityId: "dal", priceMult: 1.0, pendingItems: 0, lastProfit: 0 }
     ],
-    logs: [{ day: 1, type: "system", text: "v0.9.0 initialized with Dual R&D Lab & BOM supply chains." }]
+    logs: [{ day: 1, type: "system", text: "v0.10.0 initialized with Compute Cluster, Shared Services & Save/Load." }]
   };
 }
 
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || makeDefaultState();
-LAB_RD_ENGINE.ensureState(state);
+function normalizeState(raw) {
+  const base = makeDefaultState();
+  if (!raw || typeof raw !== "object") return base;
+  const s = { ...base, ...raw };
+  s.cash = Number.isFinite(Number(s.cash)) ? Number(s.cash) : 250000;
+  s.day = Number.isFinite(Number(s.day)) ? Number(s.day) : 1;
+  s.unlockedTier = Math.max(1, Math.min(5, Number(s.unlockedTier) || 1));
+  s.inventory = { ...base.inventory, ...(raw.inventory || {}) };
+  s.inventoryQuality = { ...base.inventoryQuality, ...(raw.inventoryQuality || {}) };
+  s.commodities = { ...base.commodities, ...(raw.commodities || {}) };
+  s.marketPressure = { ...(raw.marketPressure || {}) };
+  s.subsidiaries = Array.isArray(raw.subsidiaries) && raw.subsidiaries.length ? raw.subsidiaries : base.subsidiaries;
+  s.logs = Array.isArray(raw.logs) ? raw.logs.slice(0, 80) : base.logs;
+  LAB_RD_ENGINE.ensureState(s);
+  return s;
+}
+
+let state = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem("sovereign_holding_v09") || "null"));
 function fmt(n) { return (n < 0 ? "-" : "") + "$" + Math.abs(Math.round(n)).toLocaleString(); }
 function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
 function addLog(type, text) { state.logs.unshift({ day: Math.floor(state.day), type, text }); if (state.logs.length > 80) state.logs.pop(); }
+function setSaveStatus(msg, isErr = false) {
+  const el = document.getElementById("saveload-status");
+  if (el) { el.textContent = msg; el.style.color = isErr ? "var(--red)" : "var(--green)"; }
+}
 
 function settleMinutes(minutes) {
   if (minutes <= 0) return;
-  // 1. Tick Dual R&D Lab project
   const finished = LAB_RD_ENGINE.tickMinutes(state, minutes);
   if (finished) {
     addLog("R&D", finished.kind === "factory"
@@ -244,13 +324,15 @@ function settleMinutes(minutes) {
       : `Goods Q R&D completed: ${RECIPES_CATALOG[finished.targetId]?.label || finished.targetId} Lvl ${finished.targetLvl}`);
   }
 
-  let totalNet = 0;
+  const shared = LAB_RD_ENGINE.getSharedServicesSummary(state);
+  const freightMult = Math.max(0.5, 1 - shared.overheadDiscount);
+  let totalNet = -(shared.dailySharedFee * (minutes / 1440));
+
   for (const sub of state.subsidiaries) {
     const sec = INDUSTRIES_CATALOG.sectors[sub.sector] || INDUSTRIES_CATALOG.sectors.retail_grocery;
     const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
 
     if (sec.category === "retail") {
-      // Per-SKU retail sales using internal buffer + B2B fallback
       const skus = RETAIL_SKUS[sub.sector] || ["bread"];
       let ipmTotal = 0;
       for (const goodId of skus) {
@@ -263,18 +345,17 @@ function settleMinutes(minutes) {
         sub.pendingItems -= sold;
         const primaryGood = skus[0];
         const spot = state.commodities[primaryGood]?.price || RECIPES_CATALOG[primaryGood]?.basePrice || 2.0;
-        const avail = state.inventory[primaryGood] || 0;
+        const avail = Math.max(0, state.inventory[primaryGood] || 0);
         const fromBuf = Math.min(avail, sold);
         const fromB2B = Math.max(0, sold - fromBuf);
         state.inventory[primaryGood] = avail - fromBuf;
-        const retailPrice = spot * 1.48 * (sub.priceMult || 1.0);
+        const retailPrice = spot * (1.48 + shared.retailMarginBonus) * (sub.priceMult || 1.0);
         const rev = sold * retailPrice;
-        const cost = fromB2B * spot + fromBuf * (spot * 0.65);
+        const cost = fromB2B * spot + fromBuf * (spot * 0.65 * freightMult);
         totalNet += (rev - cost);
         sub.lastProfit = (sub.lastProfit || 0) + (rev - cost);
       }
     } else {
-      // Production unit (Farm / Livestock / Manufacturing / Mining)
       const outGood = SECTOR_OUTPUTS[sub.sector];
       if (!outGood) continue;
       const speedMult = LAB_RD_ENGINE.getFactorySpeedMult(sub.sector, state);
@@ -283,11 +364,10 @@ function settleMinutes(minutes) {
       const made = Math.floor(sub.pendingItems);
       if (made > 0) {
         sub.pendingItems -= made;
-        const res = SUPPLY_CHAIN_ENGINE.consumeInputsWithFallback(outGood, made, state, RECIPES_CATALOG, 1.0);
+        const res = SUPPLY_CHAIN_ENGINE.consumeInputsWithFallback(outGood, made, state, RECIPES_CATALOG, freightMult);
         const q = SUPPLY_CHAIN_ENGINE.computeProducedQuality(outGood, sub.sector, state, RECIPES_CATALOG, LAB_RD_ENGINE);
         state.inventory[outGood] = (state.inventory[outGood] || 0) + made;
         state.inventoryQuality[outGood] = q;
-        // Surplus pressure gently lowers spot price
         state.marketPressure[outGood] = (state.marketPressure[outGood] || 0) - made * 0.001;
         totalNet -= (res.totalCost + res.freightCost);
         sub.lastProfit = (sub.lastProfit || 0) - (res.totalCost + res.freightCost);
@@ -296,7 +376,7 @@ function settleMinutes(minutes) {
   }
 
   SUPPLY_CHAIN_ENGINE.tickDynamicMarkets(state, RECIPES_CATALOG);
-  state.cash += totalNet;
+  state.cash = Math.max(-500000, state.cash + totalNet);
   state.day += minutes / 1440;
 }
 
@@ -308,12 +388,16 @@ function liveTick() {
   renderAll();
 }
 function simStepMinutes(m) { settleMinutes(m); state.lastTickMs = Date.now(); save(); renderAll(); }
-function resetGame() { if (confirm("Reset v0.9.0 to Day 1?")) { state = makeDefaultState(); save(); renderAll(); } }
+function resetGame() {
+  if (!confirm("Reset v0.10.0 to Day 1?")) return;
+  state = makeDefaultState(); save(); renderAll(); setSaveStatus("Reset to Day 1.");
+}
 function showTab(id, btn) {
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
   document.getElementById("tab-" + id)?.classList.add("active");
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
   btn?.classList.add("active");
+  if (id === "saveload") exportToBox();
 }
 function unlockTier(tier) {
   const t = INDUSTRIES_CATALOG.unlockLadder.find(x => x.tier === tier);
@@ -350,6 +434,12 @@ function hireScientist() {
   state.cash -= 15000; state.lab.scientists += 3;
   addLog("R&D", `Hired +3 Scientists (total ${state.lab.scientists})`); save(); renderAll();
 }
+function upgradeComputeCluster() {
+  const cost = LAB_RD_ENGINE.getComputeClusterCost(state.lab.computeClusterLevel || 0);
+  if (state.cash < cost) return;
+  state.cash -= cost; state.lab.computeClusterLevel = (state.lab.computeClusterLevel || 0) + 1;
+  addLog("Compute", `Upgraded R&D Compute Cluster to Lvl ${state.lab.computeClusterLevel}`); save(); renderAll();
+}
 function sellSurplus(goodId, qty) {
   const avail = Math.floor(state.inventory[goodId] || 0);
   const amt = Math.min(avail, qty);
@@ -360,6 +450,78 @@ function sellSurplus(goodId, qty) {
   state.marketPressure[goodId] = (state.marketPressure[goodId] || 0) - amt * 0.004;
   addLog("market", `Sold ${amt} ${RECIPES_CATALOG[goodId].label} for ${fmt(amt * price)}`);
   save(); renderAll();
+}
+
+// Save / Load Handlers
+function quickSaveSlot(slot) {
+  const payload = { savedAt: new Date().toISOString(), state };
+  localStorage.setItem(SLOT_PREFIX + slot, JSON.stringify(payload));
+  setSaveStatus(`Saved Slot ${slot} (Day ${state.day.toFixed(1)}, ${fmt(state.cash)}).`);
+  renderSaveSlots();
+}
+function loadSaveSlot(slot) {
+  const raw = localStorage.getItem(SLOT_PREFIX + slot);
+  if (!raw) return setSaveStatus(`Slot ${slot} is empty.`, true);
+  try {
+    const parsed = JSON.parse(raw);
+    state = normalizeState(parsed.state || parsed);
+    save(); renderAll(); exportToBox();
+    setSaveStatus(`Loaded Slot ${slot}.`);
+  } catch { setSaveStatus(`Slot ${slot} corrupted.`, true); }
+}
+function deleteSaveSlot(slot) {
+  localStorage.removeItem(SLOT_PREFIX + slot);
+  renderSaveSlots(); setSaveStatus(`Cleared Slot ${slot}.`);
+}
+function exportToBox() {
+  const box = document.getElementById("save-json-box");
+  if (box) box.value = JSON.stringify(state, null, 2);
+}
+function loadFromBox() {
+  const box = document.getElementById("save-json-box");
+  if (!box) return;
+  try {
+    state = normalizeState(JSON.parse(box.value));
+    save(); renderAll(); setSaveStatus("Loaded state from JSON box.");
+  } catch (e) { setSaveStatus("Invalid JSON: " + e.message, true); }
+}
+function downloadSaveJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `sovereign-holding-day-${Math.floor(state.day)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  setSaveStatus("Downloaded JSON backup.");
+}
+function importSaveFile(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      state = normalizeState(JSON.parse(String(reader.result)));
+      save(); renderAll(); exportToBox();
+      setSaveStatus(`Imported ${file.name}.`);
+    } catch { setSaveStatus("Could not parse imported file.", true); }
+  };
+  reader.readAsText(file);
+  ev.target.value = "";
+}
+function renderSaveSlots() {
+  const wrap = document.getElementById("save-slots-list");
+  if (!wrap) return;
+  wrap.innerHTML = [1, 2, 3].map(slot => {
+    const raw = localStorage.getItem(SLOT_PREFIX + slot);
+    let info = "Empty slot";
+    if (raw) {
+      try {
+        const p = JSON.parse(raw);
+        const st = p.state || p;
+        info = `Day ${Number(st.day || 1).toFixed(1)} • ${fmt(st.cash || 0)} • ${new Date(p.savedAt || Date.now()).toLocaleTimeString()}`;
+      } catch { info = "Corrupted slot"; }
+    }
+    return `<div class="sub-card"><h3>Slot ${slot} <span class="badge">${raw ? 'Saved' : 'Empty'}</span></h3><div class="muted">${info}</div><div class="form-row" style="margin-top:8px;"><button class="primary" onclick="quickSaveSlot(${slot})">Save</button><button ${!raw?'disabled':''} onclick="loadSaveSlot(${slot})">Load</button><button ${!raw?'disabled':''} onclick="deleteSaveSlot(${slot})">Clear</button></div></div>`;
+  }).join("");
 }
 
 function renderCatalog(cat) {
@@ -385,6 +547,7 @@ function renderCatalog(cat) {
 }
 
 function renderAll() {
+  const shared = LAB_RD_ENGINE.getSharedServicesSummary(state);
   let ipm = 0;
   for (const s of state.subsidiaries) {
     const sec = INDUSTRIES_CATALOG.sectors[s.sector];
@@ -394,21 +557,26 @@ function renderAll() {
     }
   }
   document.getElementById("kpi-day").textContent = state.day.toFixed(1);
-  document.getElementById("kpi-cash").textContent = fmt(state.cash);
+  const cashEl = document.getElementById("kpi-cash");
+  cashEl.textContent = fmt(state.cash);
+  cashEl.className = state.cash < 0 ? "neg" : "";
   document.getElementById("kpi-rate-pm").textContent = ipm.toFixed(2) + "/m";
+  document.getElementById("kpi-hubs").textContent = String(shared.hubCount);
   const p = state.lab.activeProject;
   document.getElementById("kpi-lab").textContent = p ? `${p.targetId} ${Math.round(p.progress)}%` : "Idle";
 
   const g = document.getElementById("map-cities"); g.innerHTML = "";
   for (const c of CITIES) {
     const owned = state.subsidiaries.filter(s => s.cityId === c.id).length;
+    const isHub = owned >= 3;
     const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
     node.setAttribute("class", "city-node"); node.onclick = () => { state.selectedCityId = c.id; save(); renderAll(); };
     const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    circle.setAttribute("cx", c.x); circle.setAttribute("cy", c.y); circle.setAttribute("r", c.id === state.selectedCityId ? 12 : owned ? 9 : 7);
-    circle.setAttribute("fill", c.id === state.selectedCityId ? "#38bdf8" : owned ? "#34d399" : "#64748b");
+    circle.setAttribute("cx", c.x); circle.setAttribute("cy", c.y); circle.setAttribute("r", c.id === state.selectedCityId ? 13 : isHub ? 11 : owned ? 9 : 7);
+    circle.setAttribute("fill", c.id === state.selectedCityId ? "#38bdf8" : isHub ? "#fbbf24" : owned ? "#34d399" : "#64748b");
     const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    txt.setAttribute("x", c.x + 14); txt.setAttribute("y", c.y + 4); txt.textContent = `${c.name}${owned ? ' ('+owned+')' : ''}`;
+    txt.setAttribute("x", c.x + 15); txt.setAttribute("y", c.y + 4);
+    txt.textContent = `${c.name}${owned ? ` (${owned}${isHub ? ' HUB' : ''})` : ''}`;
     node.appendChild(circle); node.appendChild(txt); g.appendChild(node);
   }
   document.getElementById("unlock-ladder").innerHTML = INDUSTRIES_CATALOG.unlockLadder.map(t => {
@@ -417,13 +585,19 @@ function renderAll() {
   }).join("");
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
   const mkt = VIRTO_MARKET_ENGINE.getCityMarketBreakdown(city, state, INDUSTRIES_CATALOG);
-  document.getElementById("city-market-panel").innerHTML = `<div style="margin-bottom:8px;"><strong>${city.name}</strong> • Avg NPC Q: ${mkt.avgNpcQ.toFixed(1)}% • Unmet: <strong class="pos">${mkt.remainingDemand.toLocaleString()}</strong></div><table><thead><tr><th>Competitor</th><th>Sector</th><th>Share</th><th>Price</th><th>Q</th></tr></thead><tbody>${mkt.npcs.map(n=>`<tr><td>${n.name}</td><td>${n.sector}</td><td>${Math.round(n.share*100)}%</td><td>${n.priceMult.toFixed(2)}x</td><td>${n.quality}%</td></tr>`).join("")}</tbody></table>`;
+  const cityUnits = state.subsidiaries.filter(s => s.cityId === city.id).length;
+  document.getElementById("city-market-panel").innerHTML = `<div style="margin-bottom:8px;"><strong>${city.name}</strong> • Units: ${cityUnits} ${cityUnits>=3?'<span class="badge">Shared Services Hub</span>':''} • Avg NPC Q: ${mkt.avgNpcQ.toFixed(1)}% • Unmet: <strong class="pos">${mkt.remainingDemand.toLocaleString()}</strong></div><table><thead><tr><th>Competitor</th><th>Sector</th><th>Share</th><th>Price</th><th>Q</th></tr></thead><tbody>${mkt.npcs.map(n=>`<tr><td>${n.name}</td><td>${n.sector}</td><td>${Math.round(n.share*100)}%</td><td>${n.priceMult.toFixed(2)}x</td><td>${n.quality}%</td></tr>`).join("")}</tbody></table>`;
 
-  // Dual R&D Lab Tab
-  document.getElementById("lab-stats").textContent = `Lab Lvl ${state.lab.labLevel} • ${state.lab.scientists} Scientists • ${LAB_RD_ENGINE.getProjectSpeedPerMin(state).toFixed(1)}%/min`;
+  // Lab & Compute + Shared Services
+  const cLvl = state.lab.computeClusterLevel || 0;
+  const cCost = LAB_RD_ENGINE.getComputeClusterCost(cLvl);
+  document.getElementById("lab-stats").textContent = `Lab Lvl ${state.lab.labLevel} • ${state.lab.scientists} Scientists • Compute Lvl ${cLvl} (${LAB_RD_ENGINE.getComputeSpeedMult(state).toFixed(2)}x) • ${LAB_RD_ENGINE.getProjectSpeedPerMin(state).toFixed(1)}%/min`;
+  const btnCompute = document.getElementById("btn-compute");
+  if (btnCompute) { btnCompute.textContent = `Compute Cluster (${fmt(cCost)})`; btnCompute.disabled = state.cash < cCost; }
   document.getElementById("active-project-panel").innerHTML = p
     ? `<div><strong>${p.kind === 'factory' ? 'Factory Tech' : 'Goods Q'}: ${p.targetId} → Lvl ${p.targetLvl}</strong> • <span class="badge">${LAB_RD_ENGINE.getStageLabel(p.stage)}</span></div><div class="progress-bar"><div class="progress-fill" style="width:${Math.min(100,p.progress)}%"></div></div>`
-    : `<div class="muted">No active R&D project. Start either a Factory Tech (Virtonomics) or Goods Quality (Ticarium) project below.</div>`;
+    : `<div class="muted">No active R&amp;D project. Start either a Factory Tech (Virtonomics) or Goods Quality (Ticarium) project below.</div>`;
+  document.getElementById("shared-services-panel").innerHTML = `<strong>Hub Shared Services (Tata-style):</strong> ${shared.hubCount} active hub(s) → -${Math.round(shared.overheadDiscount*100)}% freight/buffer cost, +${Math.round(shared.retailMarginBonus*100)}% retail margin, ${fmt(shared.dailySharedFee)}/day shared fee.`;
 
   const factoryIds = ["farming", "livestock", "food_plant", "sawmill_furniture", "textile_mill", "manufacturing", "oil_refinery", "electronics_fab", "auto_plant", "mining"];
   document.getElementById("lab-factory-grid").innerHTML = factoryIds.map(id => {
@@ -447,6 +621,7 @@ function renderAll() {
     return `<tr><td>${r.label}</td><td>S${r.stage}</td><td>${stock}</td><td>${(state.inventoryQuality[r.id]||10).toFixed(1)}%</td><td>$${price.toFixed(2)}</td><td class="muted">${bom}</td><td><button ${stock<10?'disabled':''} onclick="sellSurplus('${r.id}',10)">Sell 10</button></td></tr>`;
   }).join("");
 
+  renderSaveSlots();
   document.getElementById("event-log").innerHTML = state.logs.map(l => `<div class="log-entry"><span>D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`).join("");
 }
 

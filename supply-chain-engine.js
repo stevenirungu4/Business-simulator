@@ -1,18 +1,14 @@
-// supply-chain-engine.js — Sovereign Holding v0.9.0
-// Implements:
-//   - Quality Inheritance (weighted input Q + Virtonomics factory tech cap + Ticarium good Q)
-//   - Internal Buffering & B2B Fallback (pulls from warehouse first, buys shortfall on spot market)
-//   - Dynamic Input Markets (surplus raw goods raise local supply & gently nudge spot prices)
+// supply-chain-engine.js — Sovereign Holding v0.10.0
+// Quality Inheritance + Internal Buffering & B2B Fallback + Dynamic Input Markets
 
 const SUPPLY_CHAIN_ENGINE = {
-  // Compute inherited quality for a produced good from its BOM inputs, factory tech, and good R&D
   computeProducedQuality(goodId, sectorId, state, recipes, labEngine) {
     const recipe = recipes[goodId];
     const factoryCap = labEngine.getFactoryQualityCap(sectorId, state);
     const goodBonus = labEngine.getGoodQualityBonus(goodId, state);
     const invQ = state.inventoryQuality || {};
 
-    let inputEntries = Object.entries(recipe?.inputs || {});
+    const inputEntries = Object.entries(recipe?.inputs || {});
     let avgInputQ = 10;
     if (inputEntries.length > 0) {
       let wSum = 0, qSum = 0;
@@ -26,12 +22,10 @@ const SUPPLY_CHAIN_ENGINE = {
       avgInputQ = Math.min(100, 10 + goodBonus * 0.6);
     }
 
-    // Quality Inheritance blend: 50% inputs, 50% factory tech cap + direct Ticarium good Q bonus
     const inherited = avgInputQ * 0.50 + factoryCap * 0.50 + goodBonus;
     return Math.max(5, Math.min(100, Number(inherited.toFixed(1))));
   },
 
-  // Pull inputs from internal warehouse buffer first; automatically fall back to NPC spot market
   consumeInputsWithFallback(goodId, unitsToMake, state, recipes, freightMult = 1.0) {
     const recipe = recipes[goodId];
     if (!recipe || !recipe.inputs || unitsToMake <= 0) {
@@ -51,22 +45,19 @@ const SUPPLY_CHAIN_ENGINE = {
       const spotPrice = state.commodities?.[inId]?.price ?? (recipes[inId]?.basePrice || 1.0);
       const mass = recipes[inId]?.mass || 1.0;
 
-      // Internal freight is 35% of external B2B freight
       freightCost += fromInternal * mass * 0.04 * freightMult;
       if (shortfall > 0) {
         b2bBought += shortfall;
         totalCost += shortfall * spotPrice;
         freightCost += shortfall * mass * 0.11 * freightMult;
-        // Dynamic Input Market: buying from spot nudges demand pressure slightly up
         if (state.marketPressure) {
-          state.marketPressure[inId] = (state.marketPressure[inId] || 0) + shortfall * 0.002;
+          state.marketPressure[inId] = (state.marketPressure[inId] || 0) + shortfall * 0.0015;
         }
       }
     }
     return { internalUsed, b2bBought, totalCost, freightCost };
   },
 
-  // Dynamic Input Markets: gently adjust spot prices based on rolling supply/demand pressure
   tickDynamicMarkets(state, recipes) {
     if (!state.marketPressure) state.marketPressure = {};
     if (!state.commodities) state.commodities = {};
@@ -78,7 +69,6 @@ const SUPPLY_CHAIN_ENGINE = {
 
       const pressure = Math.max(-0.25, Math.min(0.25, state.marketPressure[id] || 0));
       const targetPrice = r.basePrice * (1 + pressure);
-      // Mean-revert smoothly toward target
       c.price = Math.max(r.basePrice * 0.65, Math.min(r.basePrice * 1.55, c.price * 0.96 + targetPrice * 0.04));
       state.marketPressure[id] = pressure * 0.85;
     }
