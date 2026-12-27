@@ -1,9 +1,7 @@
-// virto-market-engine.js — Sovereign Holding v0.9.0
-// Adds Per-SKU Demand & Price Elasticity so high-ticket goods (cars, jewelry)
-// behave differently from fast-moving staples (bread, milk, fuel).
+// virto-market-engine.js — Sovereign Holding v0.11.0
+// Per-SKU Demand, Price Elasticity & City Market Statistics
 
 const VIRTO_MARKET_ENGINE = {
-  // Price elasticity & velocity profiles by good category
   skuProfiles: {
     food:       { baseVel: 1.45, elasticity: 1.35, qWeight: 0.70, wealthWeight: 0.45 },
     fuel:       { baseVel: 1.60, elasticity: 1.50, qWeight: 0.50, wealthWeight: 0.50 },
@@ -16,7 +14,6 @@ const VIRTO_MARKET_ENGINE = {
     luxury:     { baseVel: 0.14, elasticity: 0.55, qWeight: 1.85, wealthWeight: 1.80 }
   },
 
-  // Per-SKU sales rate per minute
   getSkuSalesPerMin(sub, goodId, city, state, recipes, labEngine) {
     const r = recipes[goodId] || { category: "food", basePrice: 2.0, npcQ: 10 };
     const prof = this.skuProfiles[r.category] || this.skuProfiles.food;

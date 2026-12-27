@@ -1,4 +1,4 @@
-// lab-rd-engine.js — Sovereign Holding v0.10.0
+// lab-rd-engine.js — Sovereign Holding v0.11.0
 // Dual R&D Architecture (Virtonomics Factory Tech + Ticarium Goods Quality)
 // + Google-style Lab Compute Cluster & Tata-style Hub Shared Services.
 
@@ -7,10 +7,10 @@ const LAB_RD_ENGINE = {
     return {
       labLevel: 1,
       scientists: 5,
-      computeClusterLevel: 0, // Google-inspired R&D compute multiplier
-      factoryTech: {},        // { sectorId: level }
-      goodsQuality: {},       // { goodId: level }
-      activeProject: null     // { kind: 'factory'|'good', targetId, stage: 1|2|3, progress: 0..100, cost, targetLvl }
+      computeClusterLevel: 0,
+      factoryTech: {},
+      goodsQuality: {},
+      activeProject: null
     };
   },
 
@@ -57,7 +57,6 @@ const LAB_RD_ENGINE = {
     return Math.round(55000 * Math.pow(1.65, currentLvl));
   },
 
-  // Google-inspired Compute Cluster accelerates R&D throughput with diminishing returns
   getComputeSpeedMult(state) {
     const cLvl = this.ensureState(state).computeClusterLevel || 0;
     return 1 + cLvl * 0.22;
@@ -69,7 +68,6 @@ const LAB_RD_ENGINE = {
     return base * this.getComputeSpeedMult(state);
   },
 
-  // Tata-inspired Hub Shared Services: owning 3+ subsidiaries in a city unlocks shared IT/power/logistics
   getSharedServicesSummary(state) {
     const subs = state.subsidiaries || [];
     const byCity = {};
@@ -78,8 +76,8 @@ const LAB_RD_ENGINE = {
     }
     const activeHubs = Object.entries(byCity).filter(([, count]) => count >= 3);
     const hubCount = activeHubs.length;
-    const overheadDiscount = Math.min(0.25, hubCount * 0.06); // up to 25% freight/overhead cut
-    const retailMarginBonus = Math.min(0.12, hubCount * 0.03); // up to +12% effective retail margin
+    const overheadDiscount = Math.min(0.25, hubCount * 0.06);
+    const retailMarginBonus = Math.min(0.12, hubCount * 0.03);
     const dailySharedFee = activeHubs.reduce((sum, [, count]) => sum + count * 180, 0);
     return { activeHubs, hubCount, overheadDiscount, retailMarginBonus, dailySharedFee };
   },
@@ -99,11 +97,7 @@ const LAB_RD_ENGINE = {
     if (state.cash < cost) return { ok: false, reason: `Need $${cost.toLocaleString()} cash.` };
 
     state.cash -= cost;
-    lab.activeProject = {
-      kind, targetId, targetLvl: nextLvl, cost,
-      stage: 1,
-      progress: 0
-    };
+    lab.activeProject = { kind, targetId, targetLvl: nextLvl, cost, stage: 1, progress: 0 };
     return { ok: true, project: lab.activeProject };
   },
 
@@ -118,11 +112,8 @@ const LAB_RD_ENGINE = {
     else p.stage = 3;
 
     if (p.progress >= 100) {
-      if (p.kind === "factory") {
-        lab.factoryTech[p.targetId] = p.targetLvl;
-      } else {
-        lab.goodsQuality[p.targetId] = p.targetLvl;
-      }
+      if (p.kind === "factory") lab.factoryTech[p.targetId] = p.targetLvl;
+      else lab.goodsQuality[p.targetId] = p.targetLvl;
       const completed = { ...p };
       lab.activeProject = null;
       return completed;

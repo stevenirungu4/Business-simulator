@@ -1,5 +1,5 @@
-// supply-chain-engine.js — Sovereign Holding v0.10.0
-// Quality Inheritance + Internal Buffering & B2B Fallback + Dynamic Input Markets
+// supply-chain-engine.js — Sovereign Holding v0.11.0
+// Quality Inheritance + Per-SKU Valuation + Internal Buffering & B2B Fallback
 
 const SUPPLY_CHAIN_ENGINE = {
   computeProducedQuality(goodId, sectorId, state, recipes, labEngine) {
@@ -26,6 +26,38 @@ const SUPPLY_CHAIN_ENGINE = {
     return Math.max(5, Math.min(100, Number(inherited.toFixed(1))));
   },
 
+  getSkuValuation(goodId, state, recipes) {
+    const qty = Math.max(0, state.inventory?.[goodId] || 0);
+    const r = recipes[goodId];
+    if (!r || qty <= 0) return { qty: 0, unitValue: 0, totalValue: 0, quality: r?.npcQ || 10 };
+    const spot = state.commodities?.[goodId]?.price ?? r.basePrice;
+    const q = state.inventoryQuality?.[goodId] ?? r.npcQ;
+    const qMult = 0.85 + (q / 100) * 0.65;
+    const basis = Math.max(0, state.skuValuation?.[goodId] || 0);
+    const totalValue = Math.max(basis * 0.5, qty * spot * qMult);
+    return { qty, unitValue: totalValue / qty, totalValue, quality: q };
+  },
+
+  sellSkuPercentage(goodId, pct, state, recipes) {
+    const clampedPct = Math.max(0, Math.min(1, Number(pct) || 0));
+    const qty = Math.max(0, state.inventory?.[goodId] || 0);
+    if (qty <= 0 || clampedPct <= 0) return { ok: false, soldQty: 0, payout: 0 };
+
+    const { totalValue } = this.getSkuValuation(goodId, state, recipes);
+    const payout = totalValue * clampedPct;
+    const soldQty = qty * clampedPct;
+
+    state.inventory[goodId] = Math.max(0, qty - soldQty);
+    if (state.skuValuation) {
+      state.skuValuation[goodId] = Math.max(0, (state.skuValuation[goodId] || 0) * (1 - clampedPct));
+    }
+    state.cash = (state.cash || 0) + payout;
+    if (state.marketPressure) {
+      state.marketPressure[goodId] = (state.marketPressure[goodId] || 0) - soldQty * 0.004;
+    }
+    return { ok: true, soldQty, payout };
+  },
+
   consumeInputsWithFallback(goodId, unitsToMake, state, recipes, freightMult = 1.0) {
     const recipe = recipes[goodId];
     if (!recipe || !recipe.inputs || unitsToMake <= 0) {
@@ -39,6 +71,10 @@ const SUPPLY_CHAIN_ENGINE = {
       const fromInternal = Math.min(avail, needed);
       const shortfall = Math.max(0, needed - fromInternal);
 
+      if (avail > 0 && fromInternal > 0 && state.skuValuation) {
+        const frac = fromInternal / avail;
+        state.skuValuation[inId] = Math.max(0, (state.skuValuation[inId] || 0) * (1 - frac));
+      }
       state.inventory[inId] = avail - fromInternal;
       internalUsed += fromInternal;
 
