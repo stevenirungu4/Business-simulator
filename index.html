@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.3.1</title>
+  <title>Sovereign Holding — v0.4</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -199,7 +199,7 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding Shell</h1>
-    <span>v0.3.1 • PWA + Cloud Sync • Hard-Money / Zero-State</span>
+    <span>v0.4 • Modular Population + BOM Chains • Hard-Money</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1</strong></div>
@@ -207,6 +207,7 @@
     <div class="kpi"><label>Net / Day</label><strong id="kpi-net">$0</strong></div>
     <div class="kpi"><label>Credit Rate</label><strong id="kpi-rate">6.0%</strong></div>
     <div class="kpi"><label>Savings Pool</label><strong id="kpi-pool">1.00x</strong></div>
+    <div class="kpi"><label>Loop</label><strong id="kpi-loop" class="pos">OK</strong></div>
   </div>
   <div class="controls">
     <button id="btn-pause" onclick="togglePause()">Pause</button>
@@ -254,7 +255,7 @@
 <!-- TAB 2: SUBSIDIARIES -->
 <section id="tab-subsidiaries" class="tab-panel">
   <div class="card">
-    <h2>Active Subsidiaries <span class="muted">Summary mode now • Deep modules (Aviation next) plug into each card</span></h2>
+    <h2>Active Subsidiaries <span class="muted">BOM + local population clearing</span></h2>
     <div id="subs-container" class="sub-grid"></div>
   </div>
 </section>
@@ -268,9 +269,11 @@
         <thead><tr><th>Input</th><th>Spot Price</th><th>Base</th><th>Trend</th></tr></thead>
         <tbody id="commodity-table"></tbody>
       </table>
-      <p class="muted" style="margin-top:8px;">
-        No artificial global boom/recession switch. Commodity prices and local demand drift organically.
-      </p>
+      <h2 style="margin-top:14px;">City Population &amp; Wage Pressure</h2>
+      <table>
+        <thead><tr><th>Hub</th><th>Pop</th><th>Wage Index</th><th>Units</th></tr></thead>
+        <tbody id="pop-table"></tbody>
+      </table>
     </div>
 
     <div class="card">
@@ -313,7 +316,7 @@
 
   <div class="grid-2">
     <div class="card">
-      <h2>Build &amp; Feature Log (So Nothing Gets Forgotten)</h2>
+      <h2>Build &amp; Feature Log</h2>
       <div id="changelog-list"></div>
     </div>
     <div class="card">
@@ -329,27 +332,17 @@
   </div>
 </section>
 
+<script src="./population-economy.js"></script>
+<script src="./businesses-catalog.js"></script>
 <script>
 const DEFAULT_CHANGELOG = [
+  { ver: "v0.4", date: "2026-12-27", title: "Split Population Economy & Business BOM Catalog", notes: [
+    "Extracted city cohorts, elasticity, population growth, and endogenous wage pressure into population-economy.js.",
+    "Extracted goods, BOM weights, archetypes, and NPC backstops into businesses-catalog.js.",
+    "Added try/catch simulation loop guard + header Loop indicator + City Population table."
+  ]},
   { ver: "v0.3.1", date: "2026-12-27", title: "Truncated File Fix + Safe Auto-Sync Hook", notes: [
-    "Restored missing Market, Dev Log, and script sections after index.html was truncated mid-upload.",
-    "Replaced function reassignment on saveState with a direct safe cloud-sync debounce inside saveState().",
-    "Added null-checks inside showTab() and bumped sw.js cache to sovereign-holding-v0.3.1."
-  ]},
-  { ver: "v0.3", date: "2026-12-27", title: "PWA Installability + Google Sheets Cloud Auto-Sync", notes: [
-    "Linked manifest.json and registered sw.js for installable offline PWA support on Android and desktop.",
-    "Added Google Sheets Apps Script cloud sync UI inside Dev Log & Settings."
-  ]},
-  { ver: "v0.2", date: "2026-12-27", title: "Removed Artificial Cycle & Admin Overhead", notes: [
-    "Removed the hard-coded 3-state Economy Cycle (Recession / Normal / Boom).",
-    "Removed the arbitrary non-linear Administrative Overhead (AO) percentage multiplier.",
-    "Added local supply saturation and Savings Pool KPI."
-  ]},
-  { ver: "v0.1", date: "2026-12-27", title: "Holding Shell + US Hub Map + Hoppean Market", notes: [
-    "Built single-file offline HTML/JS shell with localStorage auto-save.",
-    "Implemented 8 US economic hubs with Wealth, Wage Index, Local Demand Pie, and Fuel/Input sensitivity.",
-    "Implemented Hoppean / zero-state rules: NO central bank, NO taxes, NO government permits, NO bailouts.",
-    "Added Reputation & Private Insurance mechanic and depthMode: 'summary' | 'deep' subsidiary contract."
+    "Restored complete HTML and safe saveState() sync hook."
   ]}
 ];
 
@@ -364,11 +357,11 @@ const CITIES = [
   { id: "sea", name: "Seattle", x: 115, y: 95, wealth: 1.22, wage: 1.20, demandBase: 7800, specialty: "Tech & Aero" }
 ];
 
-const SECTORS = {
-  retail:    { label: "Retail Chain",     cost: 60000,  baseRev: 4800, baseCost: 2600, fuelWeight: 0.15, matWeight: 0.35, laborWeight: 0.50 },
-  logistics: { label: "Freight Trucking", cost: 110000, baseRev: 8600, baseCost: 4900, fuelWeight: 0.55, matWeight: 0.10, laborWeight: 0.35 },
-  food:      { label: "Food & Agri",      cost: 85000,  baseRev: 6500, baseCost: 3700, fuelWeight: 0.20, matWeight: 0.45, laborWeight: 0.35 },
-  aviation:  { label: "Regional Airline", cost: 220000, baseRev: 18500, baseCost: 11200, fuelWeight: 0.60, matWeight: 0.15, laborWeight: 0.25 }
+const SECTORS = (typeof BUSINESS_CATALOG !== "undefined" && BUSINESS_CATALOG.sectors) ? BUSINESS_CATALOG.sectors : {
+  retail:    { label: "Retail Chain", cost: 60000, baseRev: 4800, baseCost: 2600, bom: { agri_raw: 0.2, ore_steel: 0.15, crude_fuel: 0.15 }, laborWeight: 0.50, skuCategory: "retail", npcBackstop: 0.85 },
+  logistics: { label: "Freight Trucking", cost: 110000, baseRev: 8600, baseCost: 4900, bom: { crude_fuel: 0.55, ore_steel: 0.1, agri_raw: 0.05 }, laborWeight: 0.30, skuCategory: "fuel", npcBackstop: 0.90 },
+  food:      { label: "Food & Agri", cost: 85000, baseRev: 6500, baseCost: 3700, bom: { agri_raw: 0.45, crude_fuel: 0.2, ore_steel: 0.05 }, laborWeight: 0.30, skuCategory: "food", npcBackstop: 0.92 },
+  aviation:  { label: "Regional Airline", cost: 220000, baseRev: 18500, baseCost: 11200, bom: { crude_fuel: 0.6, ore_steel: 0.15, agri_raw: 0.05 }, laborWeight: 0.20, skuCategory: "travel", npcBackstop: 0.80 }
 };
 
 const STORAGE_KEY = "sovereign_holding_v02";
@@ -384,60 +377,50 @@ const DEFAULT_STATE = () => ({
   paused: false,
   speedMs: 2500,
   commodities: {
-    fuel:      { name: "Jet / Diesel Fuel", base: 1.00, price: 1.00, prev: 1.00 },
-    materials: { name: "Steel / Materials", base: 1.00, price: 1.00, prev: 1.00 },
-    agri:      { name: "Food / Agri Goods", base: 1.00, price: 1.00, prev: 1.00 }
+    agri_raw:   { name: "Raw Agri / Grain",  base: 1.00, price: 1.00, prev: 1.00 },
+    ore_steel:  { name: "Steel & Alloys",    base: 1.00, price: 1.00, prev: 1.00 },
+    crude_fuel: { name: "Fuel & Distillate", base: 1.00, price: 1.00, prev: 1.00 }
   },
   subsidiaries: [
-    {
-      id: "sub-1",
-      name: "Dallas Starter Retail",
-      sector: "retail",
-      cityId: "dal",
-      depthMode: "summary",
-      quality: 3,
-      priceMult: 1.0,
-      reputation: 70,
-      lastProfit: 0
-    }
+    { id: "sub-1", name: "Dallas Starter Retail", sector: "retail", cityId: "dal", depthMode: "summary", quality: 3, priceMult: 1.0, reputation: 70, lastProfit: 0 }
   ],
   logs: [
-    { day: 1, type: "market", text: "Sovereign market initialized. Hard-money settlement active (0% taxes, no central bank, no forced cycles)." },
-    { day: 1, type: "ledger", text: "Founded Dallas Starter Retail (summary mode)." }
+    { day: 1, type: "market", text: "Sovereign market v0.4 initialized with population cohorts & BOM chains." },
+    { day: 1, type: "ledger", text: "Founded Dallas Starter Retail." }
   ]
 });
 
-let state = loadState();
+function normalizeState(raw) {
+  const base = DEFAULT_STATE();
+  const s = Object.assign({}, base, raw || {});
+  s.commodities = Object.assign({}, base.commodities, (raw && raw.commodities) || {});
+  s.subsidiaries = Array.isArray(raw && raw.subsidiaries) ? raw.subsidiaries : base.subsidiaries;
+  s.logs = Array.isArray(raw && raw.logs) ? raw.logs : base.logs;
+  return s;
+}
+
+let state = normalizeState(loadRaw());
 let timer = null;
 let cloudSyncTimer = null;
+let lastTickAt = Date.now();
 
-function loadState() {
+function loadRaw() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : DEFAULT_STATE();
-  } catch {
-    return DEFAULT_STATE();
-  }
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
 }
-
-function getCloudUrl() {
-  return localStorage.getItem(CLOUD_URL_KEY) || "";
-}
-
+function getCloudUrl() { return localStorage.getItem(CLOUD_URL_KEY) || ""; }
 function setCloudStatus(msg) {
   const el = document.getElementById("cloud-status");
   if (el) el.textContent = msg;
 }
-
 function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
   if (!getCloudUrl()) return;
   if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
   cloudSyncTimer = setTimeout(() => pushToCloud(false), 5000);
 }
-
 function saveCloudUrl() {
   const inp = document.getElementById("cloud-url");
   const val = inp ? inp.value.trim() : "";
@@ -445,26 +428,17 @@ function saveCloudUrl() {
   setCloudStatus(val ? "URL saved — auto-sync active" : "Cleared");
   if (val) pushToCloud(true);
 }
-
 async function pushToCloud(manual = false) {
   const url = getCloudUrl();
   if (!url) { if (manual) setCloudStatus("Add a Web App URL first"); return; }
   if (!navigator.onLine) { setCloudStatus("Offline — saved locally"); return; }
-
   try {
     setCloudStatus("Syncing...");
-    await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ state })
-    });
+    await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ state }) });
     const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     setCloudStatus(`Synced at ${t}`);
-  } catch {
-    setCloudStatus("Sync failed (kept locally)");
-  }
+  } catch { setCloudStatus("Sync failed (kept locally)"); }
 }
-
 async function pullFromCloud() {
   const url = getCloudUrl();
   if (!url) { setCloudStatus("Add a Web App URL first"); return; }
@@ -473,142 +447,135 @@ async function pullFromCloud() {
     const res = await fetch(url);
     const data = await res.json();
     if (data && data.state) {
-      state = data.state;
+      state = normalizeState(data.state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
       setCloudStatus(`Loaded (Day ${state.day})`);
-    } else {
-      setCloudStatus("No cloud save found yet");
-    }
-  } catch {
-    setCloudStatus("Could not reach cloud URL");
-  }
+    } else { setCloudStatus("No cloud save found yet"); }
+  } catch { setCloudStatus("Could not reach cloud URL"); }
 }
-
 function addLog(type, text) {
   state.logs.unshift({ day: state.day, type, text });
   if (state.logs.length > 120) state.logs.pop();
 }
-
 function getInterestRate() {
-  return Math.max(0.03, Math.min(0.18, 0.06 / state.savingsPool));
+  return Math.max(0.03, Math.min(0.18, 0.06 / Math.max(0.25, state.savingsPool)));
 }
 
 function calcSubsidiaryEconomics(sub) {
-  const sec = SECTORS[sub.sector];
-  const city = CITIES.find(c => c.id === sub.cityId);
+  const sec = SECTORS[sub.sector] || SECTORS.retail;
+  const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
 
   const peers = state.subsidiaries.filter(s => s.cityId === sub.cityId && s.sector === sub.sector).length;
   const saturationFactor = 1 / (1 + (peers - 1) * 0.35);
 
-  const idealPrice = 0.85 + (sub.quality * 0.08) * city.wealth;
-  const priceRatio = sub.priceMult / idealPrice;
-  const demandCapture = Math.max(0.25, Math.min(1.45, (1.25 - (priceRatio - 1) * 1.4) * (0.65 + sub.reputation / 200)));
+  const demandUnits = typeof POPULATION_ECONOMY !== "undefined"
+    ? POPULATION_ECONOMY.getSkuDemandUnits(city, sec.skuCategory, sub.priceMult, sub.quality, sub.reputation, state)
+    : city.demandBase * 0.1;
 
-  const revenue = sec.baseRev * city.wealth * sub.priceMult * demandCapture * saturationFactor;
+  const effectiveWage = typeof POPULATION_ECONOMY !== "undefined"
+    ? POPULATION_ECONOMY.getEffectiveWage(city, state)
+    : city.wage;
 
-  const fuelCost = sec.baseCost * sec.fuelWeight * state.commodities.fuel.price;
-  const matCost  = sec.baseCost * sec.matWeight  * (sub.sector === "food" ? state.commodities.agri.price : state.commodities.materials.price);
-  const laborCost = sec.baseCost * sec.laborWeight * city.wage;
+  const demandMult = Math.max(0.35, Math.min(1.5, demandUnits / Math.max(1, city.demandBase)));
+  const revenue = sec.baseRev * sub.priceMult * demandMult * saturationFactor;
 
-  const qualityCost = (sub.quality - 1) * sec.baseCost * 0.14;
+  const bom = sec.bom || {};
+  const agriPrice = (state.commodities.agri_raw && state.commodities.agri_raw.price) || 1;
+  const steelPrice = (state.commodities.ore_steel && state.commodities.ore_steel.price) || 1;
+  const fuelPrice = (state.commodities.crude_fuel && state.commodities.crude_fuel.price) || 1;
 
+  const bomCost = sec.baseCost * (
+    (bom.agri_raw || 0) * agriPrice +
+    (bom.ore_steel || 0) * steelPrice +
+    (bom.crude_fuel || 0) * fuelPrice
+  );
+  const laborCost = sec.baseCost * (sec.laborWeight || 0.3) * effectiveWage;
+  const qualityCost = (sub.quality - 1) * sec.baseCost * 0.12;
   const riskFactor = Math.max(0.2, (6 - sub.quality) * 0.35 + (100 - sub.reputation) * 0.015);
   const insurance = sec.baseCost * 0.08 * riskFactor;
 
-  const totalCost = fuelCost + matCost + laborCost + qualityCost + insurance;
-  return { revenue, totalCost, profit: revenue - totalCost, insurance, saturationFactor };
+  const totalCost = bomCost + laborCost + qualityCost + insurance;
+  return { revenue, totalCost, profit: revenue - totalCost, insurance, saturationFactor, demandUnits };
 }
 
 function advanceDay() {
-  state.day++;
+  try {
+    state.day++;
+    lastTickAt = Date.now();
+    state.savingsPool = Math.max(0.45, Math.min(1.8, state.savingsPool + (Math.random() - 0.5) * 0.07));
 
-  state.savingsPool = Math.max(0.45, Math.min(1.8, state.savingsPool + (Math.random() - 0.5) * 0.07));
-
-  for (const key in state.commodities) {
-    const c = state.commodities[key];
-    c.prev = c.price;
-    const pull = (c.base - c.price) * 0.12;
-    const shock = (Math.random() - 0.5) * 0.12;
-    c.price = Math.max(0.55, Math.min(1.9, c.price + pull + shock));
-    if (Math.abs(c.price - c.prev) / c.prev > 0.055) {
-      const dir = c.price > c.prev ? "spiked" : "dropped";
-      addLog("market", `${c.name} ${dir} to $${c.price.toFixed(2)} index.`);
+    for (const key in state.commodities) {
+      const c = state.commodities[key];
+      c.prev = c.price;
+      const pull = (c.base - c.price) * 0.12;
+      const shock = (Math.random() - 0.5) * 0.12;
+      c.price = Math.max(0.55, Math.min(1.9, c.price + pull + shock));
+      if (Math.abs(c.price - c.prev) / Math.max(0.01, c.prev) > 0.055) {
+        addLog("market", `${c.name} ${c.price > c.prev ? "spiked" : "dropped"} to $${c.price.toFixed(2)}.`);
+      }
     }
+
+    let netDay = 0;
+    for (const sub of state.subsidiaries) {
+      const targetRep = sub.quality * 20;
+      sub.reputation = Math.max(10, Math.min(100, sub.reputation + (targetRep - sub.reputation) * 0.08));
+      const econ = calcSubsidiaryEconomics(sub);
+      sub.lastProfit = econ.profit;
+      netDay += econ.profit;
+    }
+
+    const dailyInterest = state.debt * (getInterestRate() / 360);
+    netDay -= dailyInterest;
+    state.cash += netDay;
+
+    if (state.day % 10 === 0) {
+      addLog("ledger", `Day ${state.day} close: Net ${fmt(netDay)} (Debt interest: ${fmt(dailyInterest)}).`);
+    }
+    if (state.cash < -50000 && state.subsidiaries.length > 0) {
+      const liquidated = state.subsidiaries.pop();
+      const salvage = (SECTORS[liquidated.sector]?.cost || 60000) * 0.55;
+      state.cash += salvage;
+      addLog("ledger", `LIQUIDATION: ${liquidated.name} seized for ${fmt(salvage)} salvage.`);
+    }
+
+    saveState();
+    renderAll();
+  } catch (err) {
+    const loopEl = document.getElementById("kpi-loop");
+    if (loopEl) { loopEl.textContent = "ERR"; loopEl.className = "neg"; }
+    addLog("ledger", `Loop guard caught error: ${err.message}`);
+    renderLog();
   }
-
-  let netDay = 0;
-  for (const sub of state.subsidiaries) {
-    const targetRep = sub.quality * 20;
-    sub.reputation = Math.max(10, Math.min(100, sub.reputation + (targetRep - sub.reputation) * 0.08));
-
-    const econ = calcSubsidiaryEconomics(sub);
-    sub.lastProfit = econ.profit;
-    netDay += econ.profit;
-  }
-
-  const dailyInterest = state.debt * (getInterestRate() / 360);
-  netDay -= dailyInterest;
-  state.cash += netDay;
-
-  if (state.day % 10 === 0) {
-    addLog("ledger", `Day ${state.day} close: Net ${fmt(netDay)} (Debt interest: ${fmt(dailyInterest)}).`);
-  }
-
-  if (state.cash < -50000 && state.subsidiaries.length > 0) {
-    const liquidated = state.subsidiaries.pop();
-    const salvage = SECTORS[liquidated.sector].cost * 0.55;
-    state.cash += salvage;
-    addLog("ledger", `LIQUIDATION: ${liquidated.name} seized by private creditors for ${fmt(salvage)} salvage.`);
-  }
-
-  saveState();
-  renderAll();
 }
 
 function fmt(n) {
   const sign = n < 0 ? "-" : "";
   return sign + "$" + Math.abs(Math.round(n)).toLocaleString();
 }
-
 function buySubsidiary(sectorKey) {
   const sec = SECTORS[sectorKey];
+  if (!sec) return;
   if (state.cash < sec.cost) {
     addLog("ledger", `Insufficient treasury for ${sec.label} (${fmt(sec.cost)} needed).`);
-    renderLog();
-    return;
+    renderLog(); return;
   }
-  const city = CITIES.find(c => c.id === state.selectedCityId);
+  const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
   state.cash -= sec.cost;
-  const sub = {
-    id: "sub-" + Date.now(),
-    name: `${city.name} ${sec.label}`,
-    sector: sectorKey,
-    cityId: city.id,
-    depthMode: "summary",
-    quality: 3,
-    priceMult: 1.0,
-    reputation: 65,
-    lastProfit: 0
-  };
+  const sub = { id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: sectorKey, cityId: city.id, depthMode: "summary", quality: 3, priceMult: 1.0, reputation: 65, lastProfit: 0 };
   state.subsidiaries.push(sub);
-  addLog("ledger", `Acquired ${sub.name} for ${fmt(sec.cost)} (summary mode).`);
-  saveState();
-  renderAll();
+  addLog("ledger", `Acquired ${sub.name} for ${fmt(sec.cost)}.`);
+  saveState(); renderAll();
 }
-
 function updateSubSetting(id, field, value) {
   const sub = state.subsidiaries.find(s => s.id === id);
   if (!sub) return;
   sub[field] = Number(value);
-  saveState();
-  renderAll();
+  saveState(); renderAll();
 }
-
 function borrow(amt) {
-  state.debt += amt;
-  state.cash += amt;
-  addLog("ledger", `Borrowed ${fmt(amt)} at ${(getInterestRate() * 100).toFixed(1)}% private credit rate.`);
+  state.debt += amt; state.cash += amt;
+  addLog("ledger", `Borrowed ${fmt(amt)} at ${(getInterestRate() * 100).toFixed(1)}%.`);
   saveState(); renderAll();
 }
 function repay(amt) {
@@ -619,11 +586,10 @@ function repay(amt) {
   saveState(); renderAll();
 }
 function repayAll() { repay(state.debt); }
-
 function togglePause() {
   state.paused = !state.paused;
   document.getElementById("btn-pause").textContent = state.paused ? "Resume" : "Pause";
-  saveState();
+  saveState(); renderAll();
 }
 function cycleSpeed() {
   const opts = [2500, 1200, 500];
@@ -635,14 +601,13 @@ function cycleSpeed() {
 function resetGame() {
   if (!confirm("Reset holding company to Day 1?")) return;
   state = DEFAULT_STATE();
-  saveState();
-  renderAll();
+  saveState(); renderAll();
 }
 function exportSave() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `sovereign_holding_v031_day${state.day}.json`;
+  a.download = `sovereign_holding_v04_day${state.day}.json`;
   a.click();
 }
 function showTab(name, btn) {
@@ -654,10 +619,7 @@ function showTab(name, btn) {
 }
 function setLogFilter(f) {
   state.logFilter = f;
-  ["all","market","ledger"].forEach(x => {
-    const el = document.getElementById("log-filter-" + x);
-    if (el) el.classList.toggle("active", x === f);
-  });
+  ["all","market","ledger"].forEach(x => document.getElementById("log-filter-" + x)?.classList.toggle("active", x === f));
   renderLog();
 }
 
@@ -671,35 +633,27 @@ function renderMap() {
     const node = document.createElementNS("http://www.w3.org/2000/svg", "g");
     node.setAttribute("class", "city-node");
     node.onclick = () => { state.selectedCityId = c.id; saveState(); renderAll(); };
-
     const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    circle.setAttribute("cx", c.x);
-    circle.setAttribute("cy", c.y);
+    circle.setAttribute("cx", c.x); circle.setAttribute("cy", c.y);
     circle.setAttribute("r", isSel ? 12 : owned ? 9 : 7);
     circle.setAttribute("fill", isSel ? "#38bdf8" : owned ? "#34d399" : "#64748b");
-
     const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
-    label.setAttribute("x", c.x + 14);
-    label.setAttribute("y", c.y + 4);
+    label.setAttribute("x", c.x + 14); label.setAttribute("y", c.y + 4);
     label.textContent = `${c.name}${owned ? " ("+owned+")" : ""}`;
-
-    node.appendChild(circle);
-    node.appendChild(label);
-    g.appendChild(node);
+    node.appendChild(circle); node.appendChild(label); g.appendChild(node);
   }
-
-  const city = CITIES.find(c => c.id === state.selectedCityId);
+  const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
+  const pop = typeof POPULATION_ECONOMY !== "undefined" ? POPULATION_ECONOMY.getCityPopulation(city, state) : city.demandBase * 12;
+  const wage = typeof POPULATION_ECONOMY !== "undefined" ? POPULATION_ECONOMY.getEffectiveWage(city, state) : city.wage;
   const insp = document.getElementById("city-inspector");
-  if (!insp || !city) return;
+  if (!insp) return;
   insp.innerHTML = `
     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
       <div><strong>${city.name}</strong> <span class="badge">${city.specialty}</span></div>
-      <div class="muted">Wealth: ${city.wealth.toFixed(2)}x • Wage Index: ${city.wage.toFixed(2)}x • Demand Pie: ${city.demandBase.toLocaleString()}</div>
+      <div class="muted">Pop: ${pop.toLocaleString()} • Wage: ${wage.toFixed(2)}x • Wealth: ${city.wealth.toFixed(2)}x</div>
     </div>
     <div class="form-row">
-      ${Object.entries(SECTORS).map(([k, s]) =>
-        `<button class="${state.cash >= s.cost ? 'primary' : ''}" onclick="buySubsidiary('${k}')">Buy ${s.label} (${fmt(s.cost)})</button>`
-      ).join("")}
+      ${Object.entries(SECTORS).map(([k, s]) => `<button class="${state.cash >= s.cost ? 'primary' : ''}" onclick="buySubsidiary('${k}')">Buy ${s.label} (${fmt(s.cost)})</button>`).join("")}
     </div>
   `;
 }
@@ -707,35 +661,20 @@ function renderMap() {
 function renderSubs() {
   const c = document.getElementById("subs-container");
   if (!c) return;
-  if (!state.subsidiaries.length) {
-    c.innerHTML = `<p class="muted">No active subsidiaries. Pick a US city on the Map tab to launch one.</p>`;
-    return;
-  }
+  if (!state.subsidiaries.length) { c.innerHTML = `<p class="muted">No active subsidiaries.</p>`; return; }
   c.innerHTML = state.subsidiaries.map(sub => {
     const econ = calcSubsidiaryEconomics(sub);
-    const city = CITIES.find(x => x.id === sub.cityId);
-    const isAv = sub.sector === "aviation";
+    const city = CITIES.find(x => x.id === sub.cityId) || CITIES[0];
+    const sec = SECTORS[sub.sector] || SECTORS.retail;
     return `
       <div class="sub-card">
-        <h3>${sub.name} <span class="badge">${sub.depthMode}</span></h3>
-        <div class="muted" style="margin-bottom:6px;">
-          ${city.name} • Rep: ${sub.reputation.toFixed(0)}/100 • Share: ${(econ.saturationFactor * 100).toFixed(0)}% • Ins: ${fmt(econ.insurance)}/d
-        </div>
-        <div style="margin-bottom:8px;">
-          Rev: <strong>${fmt(econ.revenue)}</strong> | Cost: <strong>${fmt(econ.totalCost)}</strong> |
-          Net: <strong class="${econ.profit >= 0 ? 'pos' : 'neg'}">${fmt(econ.profit)}/d</strong>
-        </div>
+        <h3>${sub.name} <span class="badge">${sec.archetype || sub.depthMode}</span></h3>
+        <div class="muted" style="margin-bottom:6px;">${city.name} • Rep: ${sub.reputation.toFixed(0)}/100 • Share: ${(econ.saturationFactor*100).toFixed(0)}% • Ins: ${fmt(econ.insurance)}/d</div>
+        <div style="margin-bottom:8px;">Rev: <strong>${fmt(econ.revenue)}</strong> | Cost: <strong>${fmt(econ.totalCost)}</strong> | Net: <strong class="${econ.profit>=0?'pos':'neg'}">${fmt(econ.profit)}/d</strong></div>
         <div class="form-row">
-          <label class="muted">Quality (${sub.quality})
-            <input type="range" min="1" max="5" step="1" value="${sub.quality}"
-              onchange="updateSubSetting('${sub.id}','quality',this.value)" />
-          </label>
-          <label class="muted">Price (${sub.priceMult.toFixed(2)}x)
-            <input type="range" min="0.80" max="1.30" step="0.05" value="${sub.priceMult}"
-              onchange="updateSubSetting('${sub.id}','priceMult',this.value)" />
-          </label>
+          <label class="muted">Quality (${sub.quality}) <input type="range" min="1" max="5" step="1" value="${sub.quality}" onchange="updateSubSetting('${sub.id}','quality',this.value)" /></label>
+          <label class="muted">Price (${sub.priceMult.toFixed(2)}x) <input type="range" min="0.80" max="1.30" step="0.05" value="${sub.priceMult}" onchange="updateSubSetting('${sub.id}','priceMult',this.value)" /></label>
         </div>
-        ${isAv ? `<button disabled title="Aviation deep module is next">Open Aviation Module (Next)</button>` : ``}
       </div>
     `;
   }).join("");
@@ -743,26 +682,31 @@ function renderSubs() {
 
 function renderMarket() {
   const tb = document.getElementById("commodity-table");
-  if (!tb) return;
-  tb.innerHTML = Object.values(state.commodities).map(c => {
-    const diff = c.price - c.prev;
-    const cls = diff > 0.005 ? "neg" : diff < -0.005 ? "pos" : "muted";
-    return `<tr><td>${c.name}</td><td>$${c.price.toFixed(2)}</td><td>$${c.base.toFixed(2)}</td><td class="${cls}">${diff >= 0 ? "+" : ""}${diff.toFixed(2)}</td></tr>`;
-  }).join("");
+  if (tb) {
+    tb.innerHTML = Object.values(state.commodities).map(c => {
+      const diff = c.price - c.prev;
+      const cls = diff > 0.005 ? "neg" : diff < -0.005 ? "pos" : "muted";
+      return `<tr><td>${c.name}</td><td>$${c.price.toFixed(2)}</td><td>$${c.base.toFixed(2)}</td><td class="${cls}">${diff>=0?"+":""}${diff.toFixed(2)}</td></tr>`;
+    }).join("");
+  }
+  const popTb = document.getElementById("pop-table");
+  if (popTb) {
+    popTb.innerHTML = CITIES.map(city => {
+      const pop = typeof POPULATION_ECONOMY !== "undefined" ? POPULATION_ECONOMY.getCityPopulation(city, state) : city.demandBase * 12;
+      const wage = typeof POPULATION_ECONOMY !== "undefined" ? POPULATION_ECONOMY.getEffectiveWage(city, state) : city.wage;
+      const units = state.subsidiaries.filter(s => s.cityId === city.id).length;
+      return `<tr><td>${city.name}</td><td>${pop.toLocaleString()}</td><td>${wage.toFixed(2)}x</td><td>${units}</td></tr>`;
+    }).join("");
+  }
   const debtEl = document.getElementById("fin-debt");
   if (debtEl) debtEl.textContent = fmt(state.debt);
-  const warnEl = document.getElementById("fin-warning");
-  if (warnEl) warnEl.textContent =
-    state.cash < -20000 ? "Warning: Below -$50k triggers forced creditor liquidation of your latest subsidiary." : "";
 }
 
 function renderLog() {
   const box = document.getElementById("event-log");
   if (!box) return;
   const rows = state.logs.filter(l => state.logFilter === "all" || l.type === state.logFilter);
-  box.innerHTML = rows.map(l =>
-    `<div class="log-entry"><span class="tick">D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`
-  ).join("");
+  box.innerHTML = rows.map(l => `<div class="log-entry"><span class="tick">D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`).join("");
 }
 
 function renderChangelog() {
@@ -771,21 +715,17 @@ function renderChangelog() {
     cl.innerHTML = DEFAULT_CHANGELOG.map(ch => `
       <div style="margin-bottom:12px;">
         <strong>${ch.ver} — ${ch.title}</strong> <span class="muted">(${ch.date})</span>
-        <ul style="margin:6px 0 0 18px; font-size:0.82rem; color:#cbd5e1;">
-          ${ch.notes.map(n => `<li>${n}</li>`).join("")}
-        </ul>
+        <ul style="margin:6px 0 0 18px; font-size:0.82rem; color:#cbd5e1;">${ch.notes.map(n => `<li>${n}</li>`).join("")}</ul>
       </div>
     `).join("");
   }
   const st = document.getElementById("settings-table");
   if (st) {
     st.innerHTML = `
-      <tr><td>Monetary Regime</td><td>Hard-Money (No Central Bank / 0% Inflation)</td></tr>
-      <tr><td>Taxation &amp; Regulation</td><td>0% Tax • No Permits • Private Insurance</td></tr>
-      <tr><td>Economy Cycle</td><td>None (emerges naturally from supply/demand &amp; spot prices)</td></tr>
-      <tr><td>Admin Overhead (AO)</td><td>None (removed; real staffing/HQ drag will replace it)</td></tr>
-      <tr><td>Interest Rate Formula</td><td>6% / Savings Pool (Time Preference)</td></tr>
-      <tr><td>Competition Model</td><td>Virtonomics-style Price + Quality vs Local Demand Pie &amp; Saturation</td></tr>
+      <tr><td>Monetary Regime</td><td>Hard-Money (0% Tax, No Central Bank)</td></tr>
+      <tr><td>Population Engine</td><td>population-economy.js (Cohorts + Wage Pressure)</td></tr>
+      <tr><td>Business Catalog</td><td>businesses-catalog.js (BOMs + NPC Backstops)</td></tr>
+      <tr><td>Loop Watchdog</td><td>Active (auto-restarts if stalled &gt; 15s)</td></tr>
     `;
   }
 }
@@ -794,15 +734,17 @@ function renderAll() {
   const netDay = state.subsidiaries.reduce((s, x) => s + calcSubsidiaryEconomics(x).profit, 0) - state.debt * (getInterestRate() / 360);
   document.getElementById("kpi-day").textContent = state.day;
   document.getElementById("kpi-cash").textContent = fmt(state.cash);
-  document.getElementById("kpi-net").textContent = fmt(netDay);
-  document.getElementById("kpi-net").className = netDay >= 0 ? "pos" : "neg";
+  const netEl = document.getElementById("kpi-net");
+  netEl.textContent = fmt(netDay);
+  netEl.className = netDay >= 0 ? "pos" : "neg";
   document.getElementById("kpi-rate").textContent = (getInterestRate() * 100).toFixed(1) + "%";
   document.getElementById("kpi-pool").textContent = state.savingsPool.toFixed(2) + "x";
-  renderMap();
-  renderSubs();
-  renderMarket();
-  renderLog();
-  renderChangelog();
+  const loopEl = document.getElementById("kpi-loop");
+  if (loopEl) {
+    loopEl.textContent = state.paused ? "PAUSED" : "OK";
+    loopEl.className = state.paused ? "muted" : "pos";
+  }
+  renderMap(); renderSubs(); renderMarket(); renderLog(); renderChangelog();
 }
 
 function restartTimer() {
@@ -810,17 +752,18 @@ function restartTimer() {
   timer = setInterval(() => { if (!state.paused) advanceDay(); }, state.speedMs);
 }
 
-// --- PWA Registration ---
+// Watchdog: prevents silent timer freezes after background/tab sleep
+setInterval(() => {
+  if (!state.paused && Date.now() - lastTickAt > Math.max(15000, state.speedMs * 4)) {
+    restartTimer();
+    advanceDay();
+  }
+}, 10000);
+
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
+  window.addEventListener("load", () => { navigator.serviceWorker.register("./sw.js").catch(() => {}); });
 }
-
-window.addEventListener("online", () => {
-  if (getCloudUrl()) pushToCloud(false);
-});
-
+window.addEventListener("online", () => { if (getCloudUrl()) pushToCloud(false); });
 const inp = document.getElementById("cloud-url");
 if (inp) inp.value = getCloudUrl();
 setCloudStatus(getCloudUrl() ? "Ready — auto-sync active" : "Not configured");
