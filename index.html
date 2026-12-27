@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.6</title>
+  <title>Sovereign Holding — v0.6.1</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -45,7 +45,7 @@
       background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
       padding: 14px; margin-bottom: 12px;
     }
-    .card h2 { font-size: 0.95rem; margin-bottom: 10px; color: var(--accent); display: flex; justify-content: space-between; }
+    .card h2 { font-size: 0.95rem; margin-bottom: 10px; color: var(--accent); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
     .map-wrap { background: #101720; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
     svg.us-map { width: 100%; height: auto; display: block; }
     .city-node { cursor: pointer; }
@@ -61,7 +61,8 @@
     .log-entry .tick { color: var(--muted); min-width: 48px; font-family: monospace; }
     .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
     .sub-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.82rem; }
-    .sub-card h3 { font-size: 0.92rem; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .sub-card h3 { font-size: 0.92rem; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .sub-actions { display: flex; gap: 6px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -69,7 +70,7 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.6 • Lean 5-Module Economy • Hoppean Sound-Money</span>
+    <span>v0.6.1 • Lean 5-Module Economy • Hoppean Sound-Money</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1</strong></div>
@@ -121,8 +122,10 @@
 <section id="tab-subsidiaries" class="tab-panel">
   <div class="card">
     <h2>Active Subsidiaries
-      <button onclick="batchSwitchSupply('internal')">Batch: Use Internal B2B</button>
-      <button onclick="batchSwitchSupply('npc')">Batch: Use NPC Backstop</button>
+      <span class="controls">
+        <button onclick="batchSwitchSupply('internal')">Batch: Use Internal B2B</button>
+        <button onclick="batchSwitchSupply('npc')">Batch: Use NPC Backstop</button>
+      </span>
     </h2>
     <div id="subs-container" class="sub-grid"></div>
   </div>
@@ -171,13 +174,14 @@
     </div>
   </div>
   <div class="card">
-    <h2>v0.6 Architecture Split</h2>
+    <h2>v0.6.1 Architecture &amp; Fixes</h2>
     <ul style="margin-left:18px; font-size:0.82rem; color:#cbd5e1;">
-      <li><code>goods-catalog.js</code> — 8 SKUs, tiers, mass, spoilage, 10% NPC baseline.</li>
-      <li><code>industries-catalog.js</code> — Unlock ladder, BOM recipes, NPC wholesale penalties.</li>
+      <li><code>goods-catalog.js</code> — 18 SKUs, tiers, mass, spoilage, 10% NPC baseline.</li>
+      <li><code>industries-catalog.js</code> — Unlock ladder, 16 sectors, BOM recipes, NPC wholesale penalties.</li>
       <li><code>research-catalog.js</code> — Sales velocity, BOM yield, quality moat R&amp;D curves.</li>
       <li><code>supply-chain-engine.js</code> — Pure-math BOM resolution, internal B2B vs NPC backstop, freight, spoilage.</li>
       <li><code>population-economy.js</code> — City cohorts, elasticity, wage tightness, research-boosted retail clearing.</li>
+      <li><strong>v0.6.1 Fixes:</strong> Dynamic inventory initialization from <code>GOODS_CATALOG</code>, per-subsidiary supply source toggle, internal vs. NPC transfer telemetry on cards, sticky loop <code>ERR</code> indicator recovery, and legacy <code>business-catalog.js</code> retired.</li>
     </ul>
   </div>
 </section>
@@ -202,6 +206,12 @@ const CITIES = [
 const STORAGE_KEY = "sovereign_holding_v02";
 const CLOUD_URL_KEY = "sovereign_holding_cloud_url";
 
+function defaultInventory() {
+  const out = {};
+  for (const id of Object.keys(GOODS_CATALOG)) out[id] = 0;
+  return out;
+}
+
 function defaultCommodities() {
   const out = {};
   for (const [id, g] of Object.entries(GOODS_CATALOG)) {
@@ -215,12 +225,16 @@ const DEFAULT_STATE = () => ({
   selectedCityId: "dal", paused: false, speedMs: 2500,
   unlockedTier: 1,
   researchLevels: { sales_speed: 0, bom_yield: 0, quality_moat: 0 },
-  inventory: { grain: 0, livestock_dairy: 0, iron_ore: 0, crude_fuel: 0, steel: 0, packaged_food: 0, consumer_goods: 0, seat_mile: 0 },
+  inventory: defaultInventory(),
   commodities: defaultCommodities(),
   subsidiaries: [
-    { id: "sub-1", name: "Dallas Starter Retail", sector: "retail", cityId: "dal", quality: 3, priceMult: 1.0, reputation: 70, supplySource: "npc", lastProfit: 0 }
+    {
+      id: "sub-1", name: "Dallas Starter Retail", sector: "retail", cityId: "dal",
+      quality: 3, priceMult: 1.0, reputation: 70, supplySource: "npc",
+      lastProfit: 0, lastInternal: 0, lastNpc: 0
+    }
   ],
-  logs: [{ day: 1, type: "system", text: "v0.6 loaded. Start with Retail; NPC wholesale backstops unlocked inputs until you integrate vertically." }]
+  logs: [{ day: 1, type: "system", text: "v0.6.1 loaded. Start with Retail; NPC wholesale backstops unlocked inputs until you integrate vertically." }]
 });
 
 // Safe migration: keeps older saves working, stores ONLY runtime balances (never static catalogs)
@@ -234,13 +248,15 @@ function normalizeState(raw) {
     researchLevels: { ...base.researchLevels, ...(raw.researchLevels || {}) },
     inventory: { ...base.inventory, ...(raw.inventory || {}) },
     commodities: { ...base.commodities, ...(raw.commodities || {}) },
-    subsidiaries: Array.isArray(raw.subsidiaries) ? raw.subsidiaries.map(s => ({ supplySource: "npc", ...s })) : base.subsidiaries,
+    subsidiaries: Array.isArray(raw.subsidiaries)
+      ? raw.subsidiaries.map(s => ({ supplySource: "npc", lastInternal: 0, lastNpc: 0, ...s }))
+      : base.subsidiaries,
     logs: Array.isArray(raw.logs) ? raw.logs : base.logs
   };
 }
 
 let state = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
-let timer = null, cloudSyncTimer = null, lastTickAt = Date.now();
+let timer = null, cloudSyncTimer = null, lastTickAt = Date.now(), lastLoopError = false;
 
 function getCloudUrl() { return localStorage.getItem(CLOUD_URL_KEY) || ""; }
 function setCloudStatus(m) { const el = document.getElementById("cloud-status"); if (el) el.textContent = m; }
@@ -320,13 +336,16 @@ function advanceDay() {
     for (const sub of state.subsidiaries) {
       const res = calcSub(sub, true);
       sub.lastProfit = res.profit;
+      sub.lastInternal = res.supply.internalTransfers;
+      sub.lastNpc = res.supply.npcPurchases;
       net += res.profit;
     }
     net -= state.debt * (getInterestRate() / 360);
     state.cash += net;
+    lastLoopError = false;
     saveState(); renderAll();
   } catch (e) {
-    document.getElementById("kpi-loop").textContent = "ERR";
+    lastLoopError = true;
     addLog("err", e.message); renderAll();
   }
 }
@@ -344,9 +363,17 @@ function buySector(sectorId) {
   state.cash -= sec.cost;
   state.subsidiaries.push({
     id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: sectorId,
-    cityId: city.id, quality: 3, priceMult: 1.0, reputation: 65, supplySource: "internal", lastProfit: 0
+    cityId: city.id, quality: 3, priceMult: 1.0, reputation: 65,
+    supplySource: "internal", lastProfit: 0, lastInternal: 0, lastNpc: 0
   });
   addLog("ledger", `Built ${city.name} ${sec.label} (${fmt(sec.cost)})`);
+  saveState(); renderAll();
+}
+function toggleSubSupply(subId) {
+  const sub = state.subsidiaries.find(s => s.id === subId);
+  if (!sub) return;
+  sub.supplySource = sub.supplySource === "internal" ? "npc" : "internal";
+  addLog("B2B", `${sub.name} switched to ${sub.supplySource === "internal" ? "Internal B2B" : "NPC Backstop"}`);
   saveState(); renderAll();
 }
 function buyResearch(trackId) {
@@ -366,7 +393,7 @@ function borrow(amt) { state.debt += amt; state.cash += amt; addLog("debt", `Bor
 function repay(amt) { const p = Math.min(amt, state.debt, Math.max(0, state.cash)); state.debt -= p; state.cash -= p; if (p > 0) addLog("debt", `Repaid ${fmt(p)}`); saveState(); renderAll(); }
 function togglePause() { state.paused = !state.paused; document.getElementById("btn-pause").textContent = state.paused ? "Resume" : "Pause"; saveState(); renderAll(); }
 function cycleSpeed() { const o = [2500, 1200, 500]; const i = (o.indexOf(state.speedMs) + 1) % o.length; state.speedMs = o[i]; document.getElementById("btn-speed").textContent = i === 0 ? "1x" : i === 1 ? "2x" : "5x"; restartTimer(); }
-function resetGame() { if (confirm("Reset to Day 1?")) { state = DEFAULT_STATE(); saveState(); renderAll(); } }
+function resetGame() { if (confirm("Reset to Day 1?")) { state = DEFAULT_STATE(); lastLoopError = false; saveState(); renderAll(); } }
 function showTab(name, btn) {
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
   document.getElementById("tab-" + name)?.classList.add("active");
@@ -382,7 +409,11 @@ function renderAll() {
   document.getElementById("kpi-net").className = net >= 0 ? "pos" : "neg";
   document.getElementById("kpi-speed").textContent = RESEARCH_CATALOG.getSalesSpeedMult(state.researchLevels.sales_speed).toFixed(2) + "x";
   document.getElementById("kpi-q").textContent = RESEARCH_CATALOG.getPlayerQualityPct(state.researchLevels.quality_moat) + "%";
-  document.getElementById("kpi-loop").textContent = state.paused ? "PAUSED" : "OK";
+
+  const loopEl = document.getElementById("kpi-loop");
+  if (lastLoopError) { loopEl.textContent = "ERR"; loopEl.className = "neg"; }
+  else if (state.paused) { loopEl.textContent = "PAUSED"; loopEl.className = "muted"; }
+  else { loopEl.textContent = "OK"; loopEl.className = "pos"; }
 
   document.getElementById("unlock-ladder").innerHTML = INDUSTRIES_CATALOG.unlockLadder.map(t => {
     const unlocked = state.unlockedTier >= t.tier;
@@ -419,10 +450,15 @@ function renderAll() {
 
   document.getElementById("subs-container").innerHTML = state.subsidiaries.map(s => {
     const sec = INDUSTRIES_CATALOG.sectors[s.sector] || {};
+    const nextMode = s.supplySource === "internal" ? "NPC" : "Internal";
     return `<div class="sub-card">
       <h3>${s.name} <span class="badge">${s.supplySource}</span></h3>
       <div class="muted">${sec.archetype || s.sector} • Output: ${sec.outputGood || '-'}</div>
       <div style="margin:6px 0;">Net: <strong class="${s.lastProfit>=0?'pos':'neg'}">${fmt(s.lastProfit)}/d</strong></div>
+      <div class="muted">Inputs/d: ${Math.round(s.lastInternal || 0)} internal • ${Math.round(s.lastNpc || 0)} NPC</div>
+      <div class="sub-actions">
+        <button onclick="toggleSubSupply('${s.id}')">Switch to ${nextMode}</button>
+      </div>
     </div>`;
   }).join("");
 
