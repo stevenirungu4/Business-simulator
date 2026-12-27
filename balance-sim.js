@@ -1,51 +1,75 @@
-#!/usr/bin/env node
-// Standalone Balance Harness for Sovereign Holding v0.8.1
-// Run: node balance-sim.js
-const HOPPEAN = require("./hoppean-engine.js");
+// balance-sim.js — Standalone headless balance harness for Sovereign Holding v0.12.0
+const HOPPEAN = typeof require !== "undefined" ? require("./hoppean-engine.js") : HOPPEAN_ENGINE;
 
-function runScenario(name, { days = 90, debtStart = 0, hireCoo = false, hireCfo = false, marketing = 0, equityPct = 100, saleHours = 10 }) {
-  let cash = 250000;
-  let debt = debtStart;
-  let savingsPool = 1.0;
-  let minCash = cash;
-  let maxCash = cash;
-  let bankruptDay = null;
-
+function runScenario({
+  name,
+  days = 90,
+  debt = 0,
+  equityPct = 100,
+  hireCoo = false,
+  hireCfo = false,
+  marketingBudget = 0,
+  saleHours = 12,
+  savingsPool = 1.0,
+  buybackTranchePct = 0,
+  valuation = 1200000
+}) {
   const state = {
+    cash: 250000,
     savingsPool,
-    executives: { coo: hireCoo, cfo: hireCfo, logistics_head: false, cmo: false },
-    marketingBudget: marketing
+    equityPct,
+    marketingBudget,
+    subsidiaries: [{ id: "sub-1", sector: "retail_grocery", cityId: "dal" }],
+    executives: { coo: Boolean(hireCoo), cfo: Boolean(hireCfo), logistics_head: false, cmo: false },
+    dailyHistory: []
   };
 
-  // Starter retail proxy: baseRev 5200 * 1.4 - baseCost 2500 * 0.9 - ~150 BOM/freight
-  const cyclesPerDay = 24 / saleHours;
-  const starterNetPerCycle = (5200 * 1.4 - 2500 * 0.9) * (0.7 + 12 * 0.025) - 180;
+  const hoursFactor = Math.pow(Math.max(6, Math.min(24, saleHours)) / 12, 0.45);
+  const starterDailyNet = (5200 * 1.4 - 2500 * 0.9) * (0.7 + 12 * 0.025) - 180;
+
+  let minCash = state.cash;
+  let maxCash = state.cash;
+  let bankruptDay = null;
+  let remainingDebt = debt;
 
   for (let d = 1; d <= days; d++) {
-    savingsPool = Math.max(0.45, Math.min(1.8, savingsPool + (Math.sin(d / 7) * 0.03)));
-    state.savingsPool = savingsPool;
+    state.savingsPool = Math.max(0.25, Math.min(1.8, savingsPool + Math.sin(d / 7) * 0.03));
+    const mods = HOPPEAN.getCanonicalModifiers(state, null);
     const realRate = HOPPEAN.getRealRate(state);
-    const revCenter = starterNetPerCycle * cyclesPerDay * (hireCoo ? 1.12 : 1.0) * (1 + d * 0.008);
-    const execCost = HOPPEAN.getExecutivePayroll(state);
-    const interest = debt * (realRate / 360);
-    const fcf = revCenter - (execCost + interest + marketing);
+    const opProfit = starterDailyNet * hoursFactor * mods.outputMult * (1 + d * 0.004)
+      - HOPPEAN.getExecutivePayroll(state)
+      - mods.marketingBudget;
+    const interest = remainingDebt * (realRate / 360);
+    const netCash = opProfit - interest;
 
-    cash += fcf * (equityPct / 100);
-    if (cash < minCash) minCash = cash;
-    if (cash > maxCash) maxCash = cash;
-    if (cash < 0 && !bankruptDay) bankruptDay = d;
+    if (remainingDebt > 0 && state.cash > 75000 && netCash > 0) {
+      const pay = Math.min(remainingDebt, (state.cash - 75000) * 0.35);
+      remainingDebt -= pay;
+      state.cash -= pay;
+    }
+
+    state.cash += netCash * ((state.equityPct ?? 100) / 100);
+    state.dailyHistory.push({ day: d, opProfit, netCash });
+
+    if (buybackTranchePct > 0 && d % 15 === 0) {
+      HOPPEAN.buybackEquity(state, buybackTranchePct, valuation);
+    }
+
+    const bk = HOPPEAN.getDayBasedBankruptcyState(state, netCash, 1);
+    if (bk.inReceivership && bankruptDay === null) bankruptDay = d;
+    if (state.cash < minCash) minCash = state.cash;
+    if (state.cash > maxCash) maxCash = state.cash;
   }
 
-  return { name, days, endCash: Math.round(cash), minCash: Math.round(minCash), maxCash: Math.round(maxCash), bankruptDay };
+  return {
+    name,
+    finalCash: Math.round(state.cash),
+    minCash: Math.round(minCash),
+    maxCash: Math.round(maxCash),
+    remainingDebt: Math.round(remainingDebt),
+    finalEquityPct: Number((state.equityPct ?? 100).toFixed(1)),
+    bankruptDay
+  };
 }
 
-const scenarios = [
-  runScenario("Self-Funded Lean (10h)", { days: 90, saleHours: 10 }),
-  runScenario("Debt-Heavy ($150k)", { days: 90, debtStart: 150000 }),
-  runScenario("Debt-Heavy + CFO", { days: 90, debtStart: 150000, hireCfo: true }),
-  runScenario("Equity Diluted (80%)", { days: 90, equityPct: 80 }),
-  runScenario("Early COO + Marketing", { days: 90, hireCoo: true, marketing: 1200 })
-];
-
-console.log("=== Sovereign Holding v0.8.1 — 90-Day Balance Harness ===");
-console.table(scenarios);
+if (typeof module !== "undefined" && module.exports) module.exports = { runScenario };
