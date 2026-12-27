@@ -1,21 +1,17 @@
-const CACHE_NAME = "sovereign-holding-v0.8.3";
+const CACHE_NAME = "sovereign-holding-v0.9.0";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./goods-catalog.js",
   "./industries-catalog.js",
-  "./research-catalog.js",
+  "./recipes-catalog.js",
+  "./lab-rd-engine.js",
   "./supply-chain-engine.js",
-  "./population-economy.js",
-  "./hoppean-engine.js",
   "./virto-market-engine.js"
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
   self.skipWaiting();
 });
 

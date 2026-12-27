@@ -1,117 +1,62 @@
-// Pure math Virtonomics-style City Competition & Continuous Per-Minute Sales Engine (NO DOM access)
+// virto-market-engine.js — Sovereign Holding v0.9.0
+// Adds Per-SKU Demand & Price Elasticity so high-ticket goods (cars, jewelry)
+// behave differently from fast-moving staples (bread, milk, fuel).
+
 const VIRTO_MARKET_ENGINE = {
-  npcCompetitorsByCity: {
-    nyc: [
-      { name: "Hudson Retail Group", sector: "retail", share: 0.34, priceMult: 1.05, quality: 12, supply: 4800 },
-      { name: "Empire Foods Co", sector: "food_plant", share: 0.28, priceMult: 1.02, quality: 11, supply: 3900 },
-      { name: "Metro Apparel LLC", sector: "textile_mill", share: 0.22, priceMult: 1.08, quality: 10, supply: 2600 }
-    ],
-    atl: [
-      { name: "Peachtree Mart", sector: "retail", share: 0.38, priceMult: 0.98, quality: 10, supply: 3600 },
-      { name: "Dixie Grain & Feed", sector: "farming", share: 0.31, priceMult: 0.96, quality: 10, supply: 3100 },
-      { name: "Southern Freight Inc", sector: "logistics", share: 0.25, priceMult: 1.00, quality: 11, supply: 2200 }
-    ],
-    mia: [
-      { name: "Suncoast Traders", sector: "retail", share: 0.36, priceMult: 1.03, quality: 11, supply: 3200 },
-      { name: "Atlantic Apparel", sector: "textile_mill", share: 0.29, priceMult: 1.00, quality: 10, supply: 2400 },
-      { name: "Tropic Foods", sector: "food_plant", share: 0.24, priceMult: 0.99, quality: 10, supply: 2100 }
-    ],
-    chi: [
-      { name: "Midwest Steel Works", sector: "manufacturing", share: 0.40, priceMult: 1.01, quality: 12, supply: 4400 },
-      { name: "Lakefront Retail", sector: "retail", share: 0.30, priceMult: 1.00, quality: 10, supply: 3300 },
-      { name: "Prairie Livestock", sector: "livestock", share: 0.26, priceMult: 0.97, quality: 10, supply: 2700 }
-    ],
-    dal: [
-      { name: "Lone Star Grocers", sector: "retail", share: 0.35, priceMult: 0.97, quality: 10, supply: 3700 },
-      { name: "Texas Crude Refining", sector: "oil_refinery", share: 0.33, priceMult: 1.02, quality: 11, supply: 3900 },
-      { name: "Red River Ranch", sector: "livestock", share: 0.24, priceMult: 0.96, quality: 10, supply: 2500 }
-    ],
-    den: [
-      { name: "Front Range Mining", sector: "mining", share: 0.39, priceMult: 0.99, quality: 11, supply: 3100 },
-      { name: "Rockies Outfitters", sector: "retail", share: 0.28, priceMult: 1.01, quality: 10, supply: 2100 },
-      { name: "High Plains Grain", sector: "farming", share: 0.27, priceMult: 0.95, quality: 10, supply: 2300 }
-    ],
-    lax: [
-      { name: "Pacific Electronics", sector: "electronics_fab", share: 0.37, priceMult: 1.06, quality: 13, supply: 4600 },
-      { name: "Westside Department", sector: "retail", share: 0.31, priceMult: 1.04, quality: 11, supply: 4100 },
-      { name: "Golden State Foods", sector: "food_plant", share: 0.23, priceMult: 1.01, quality: 10, supply: 2900 }
-    ],
-    sea: [
-      { name: "Cascade Timber Co", sector: "forestry", share: 0.38, priceMult: 0.98, quality: 11, supply: 2900 },
-      { name: "Sound Tech Retail", sector: "retail", share: 0.30, priceMult: 1.05, quality: 12, supply: 2600 },
-      { name: "Emerald Foods", sector: "food_plant", share: 0.25, priceMult: 1.02, quality: 11, supply: 2100 }
-    ]
+  // Price elasticity & velocity profiles by good category
+  skuProfiles: {
+    food:       { baseVel: 1.45, elasticity: 1.35, qWeight: 0.70, wealthWeight: 0.45 },
+    fuel:       { baseVel: 1.60, elasticity: 1.50, qWeight: 0.50, wealthWeight: 0.50 },
+    apparel:    { baseVel: 0.95, elasticity: 1.20, qWeight: 1.00, wealthWeight: 0.85 },
+    health:     { baseVel: 0.85, elasticity: 0.75, qWeight: 1.25, wealthWeight: 0.70 },
+    industrial: { baseVel: 0.90, elasticity: 1.15, qWeight: 0.90, wealthWeight: 0.65 },
+    home:       { baseVel: 0.60, elasticity: 1.05, qWeight: 1.15, wealthWeight: 1.05 },
+    tech:       { baseVel: 0.55, elasticity: 0.95, qWeight: 1.40, wealthWeight: 1.15 },
+    auto:       { baseVel: 0.22, elasticity: 0.85, qWeight: 1.50, wealthWeight: 1.40 },
+    luxury:     { baseVel: 0.14, elasticity: 0.55, qWeight: 1.85, wealthWeight: 1.80 }
   },
 
-  techTree: {
-    sales_speed:      { label: "Sales Velocity",       branch: "Retail",        baseCost: 25000, growth: 1.55, maxLvl: 20, desc: "+4% items/min sales rate & turnover per level." },
-    quality_moat:     { label: "Quality & Process Q",  branch: "Retail",        baseCost: 40000, growth: 1.65, maxLvl: 20, desc: "Raises product Q above NPC baseline, boosting per-minute demand & marketing ROI." },
-    bom_yield:        { label: "BOM Yield",            branch: "Manufacturing", baseCost: 35000, growth: 1.60, maxLvl: 15, desc: "Reduces raw/intermediate input waste per batch." },
-    agri_genetics:    { label: "Seed & Crop Genetics", branch: "Farming",       baseCost: 30000, growth: 1.55, maxLvl: 15, desc: "+6% farm output per level (grain, timber, cotton)." },
-    animal_husbandry: { label: "Animal Husbandry",     branch: "Livestock",     baseCost: 35000, growth: 1.58, maxLvl: 15, desc: "+6% dairy/meat yield per level." },
-    mining_drills:    { label: "Extraction Drills",    branch: "Mining",        baseCost: 45000, growth: 1.62, maxLvl: 15, desc: "+7% ore/coal extraction efficiency per level." },
-    automation_eng:   { label: "Factory Automation",   branch: "Manufacturing", baseCost: 50000, growth: 1.65, maxLvl: 15, desc: "Reduces labor cost per unit produced by 3% per level." },
-    logistics_route:  { label: "Route Optimization",   branch: "Logistics",     baseCost: 38000, growth: 1.58, maxLvl: 15, desc: "-3.5% inter-city freight mass cost per level." }
+  // Per-SKU sales rate per minute
+  getSkuSalesPerMin(sub, goodId, city, state, recipes, labEngine) {
+    const r = recipes[goodId] || { category: "food", basePrice: 2.0, npcQ: 10 };
+    const prof = this.skuProfiles[r.category] || this.skuProfiles.food;
+
+    const quality = (state.inventoryQuality?.[goodId] || r.npcQ) + labEngine.getGoodQualityBonus(goodId, state);
+    const clampedQ = Math.max(5, Math.min(100, quality));
+    const qFactor = Math.pow(clampedQ / Math.max(1, r.npcQ), 0.35 * prof.qWeight);
+
+    const priceMult = sub.priceMult || 1.0;
+    const priceCap = labEngine.getGoodPriceCapMult(goodId, state);
+    const effectivePriceMult = Math.min(priceCap * 1.15, priceMult);
+    const priceFactor = Math.max(0.18, Math.pow(1 / effectivePriceMult, prof.elasticity));
+
+    const wealthFactor = Math.pow(city.wealth || 1.0, prof.wealthWeight);
+    const mktMult = (state.marketingBudget || 0) > 0
+      ? 1 + Math.min(0.45, Math.sqrt(state.marketingBudget) / 110) * (clampedQ >= r.npcQ ? 1.0 : 0.4)
+      : 1.0;
+
+    const itemsPerMin = prof.baseVel * 0.45 * qFactor * priceFactor * wealthFactor * mktMult;
+    return { itemsPerMin, quality: clampedQ, priceFactor, qFactor, mktMult };
   },
 
-  getCityMarketBreakdown(city, state, industriesCatalog) {
-    const npcs = this.npcCompetitorsByCity[city.id] || [];
-    const playerSubs = (state.subsidiaries || []).filter(s => s.cityId === city.id);
-    const totalDemand = Math.round(city.demandBase * city.wealth * (1 + playerSubs.length * 0.04));
-    const npcSupply = npcs.reduce((a, n) => a + n.supply, 0);
-    const playerSupply = playerSubs.reduce((sum, s) => {
-      const sec = industriesCatalog?.sectors?.[s.sector];
-      const baseOut = sec ? sec.dailyOutput : 180;
-      return sum + Math.round(baseOut * (0.7 + Math.min(0.6, (s.employees || 10) * 0.025)));
-    }, 0);
-    const remainingDemand = Math.max(0, totalDemand - npcSupply - playerSupply);
-    const avgNpcQ = npcs.length ? npcs.reduce((a, n) => a + n.quality, 0) / npcs.length : 10.5;
-    const avgNpcPriceMult = npcs.length ? npcs.reduce((a, n) => a + n.priceMult, 0) / npcs.length : 1.0;
-    return { city, totalDemand, npcSupply, playerSupply, remainingDemand, avgNpcQ, avgNpcPriceMult, npcs, playerSubs };
-  },
-
-  // Continuous per-minute sales rate (items/min) driven by Q, marketing, price, and research
-  getSalesRatePerMinute(sub, city, state, industriesCatalog, researchCatalog) {
-    const sec = industriesCatalog?.sectors?.[sub.sector] || industriesCatalog?.sectors?.retail;
-    const mkt = this.getCityMarketBreakdown(city, state, industriesCatalog);
-    const tech = state.techLevels || {};
-    const rLvls = state.researchLevels || {};
-
-    const quality = Number(sub.quality ?? researchCatalog?.getPlayerQualityPct?.(rLvls.quality_moat || 0) ?? 10);
-    const priceMult = Math.max(0.5, Number(sub.priceMult) || 1.0);
-    const qRatio = quality / Math.max(1, mkt.avgNpcQ);
-    const priceElasticity = 1.0 / Math.pow(priceMult / Math.max(0.5, mkt.avgNpcPriceMult), 1.35);
-
-    // Virtonomics-style marketing: penalized if quality lags NPC baseline
-    const dailyMkt = Number(state.marketingBudget) || 0;
-    const truthFactor = Math.max(0.25, Math.min(1.6, quality / Math.max(1, mkt.avgNpcQ)));
-    const mktMult = 1.0 + Math.min(0.85, (dailyMkt / 2500) * 0.25 * truthFactor);
-
-    const salesSpeedLvl = Math.max(tech.sales_speed || 0, rLvls.sales_speed || 0);
-    const speedMult = (1.0 + salesSpeedLvl * 0.04) * (1.0 + ((sub.techLvl || 1) - 1) * 0.08);
-
-    const empFactor = 0.7 + Math.min(0.6, (sub.employees || 10) * 0.025);
-    const baseCapPerMin = ((sec ? sec.dailyOutput : 180) / 1440) * empFactor;
-    const demandShare = Math.min(1.5, Math.max(0.25, (mkt.remainingDemand + mkt.playerSupply * 0.35) / Math.max(1, mkt.totalDemand)));
-
-    const itemsPerMin = baseCapPerMin * speedMult * Math.pow(qRatio, 1.2) * priceElasticity * mktMult * (0.65 + demandShare * 0.5);
+  getCityMarketBreakdown(city, state, industries) {
+    const npcs = [
+      { name: `${city.name} ValueCo`,   sector: "retail_grocery",     share: 0.34, priceMult: 0.94, quality: 10 },
+      { name: "Continental Retail",     sector: "retail_department",  share: 0.28, priceMult: 1.00, quality: 14 },
+      { name: "Apex Prestige",          sector: "retail_luxury",      share: 0.16, priceMult: 1.18, quality: 22 }
+    ];
+    const totalDemand = Math.round((city.demandBase || 10000) * (city.wealth || 1.0));
+    const npcSupply = npcs.reduce((a, n) => a + Math.round(totalDemand * n.share), 0);
+    const playerSupply = (state.subsidiaries || [])
+      .filter(s => s.cityId === city.id)
+      .reduce((a, s) => a + (industries.sectors[s.sector]?.dailyOutput || 150), 0);
+    const avgNpcQ = npcs.reduce((a, n) => a + n.quality * n.share, 0) / npcs.reduce((a, n) => a + n.share, 0);
     return {
-      itemsPerMin,
-      itemsPerHour: itemsPerMin * 60,
-      quality,
-      qRatio,
-      mktMult,
-      speedMult,
-      priceElasticity
+      npcs: npcs.map(n => ({ ...n, supply: Math.round(totalDemand * n.share) })),
+      totalDemand, npcSupply, playerSupply,
+      remainingDemand: Math.max(0, totalDemand - npcSupply - playerSupply),
+      avgNpcQ
     };
-  },
-
-  formatCountdown(ms) {
-    const clamped = Math.max(0, ms);
-    const h = Math.floor(clamped / 3600000);
-    const m = Math.floor((clamped % 3600000) / 60000);
-    const s = Math.floor((clamped % 60000) / 1000);
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
 };
 
