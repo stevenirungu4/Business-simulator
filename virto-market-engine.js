@@ -1,4 +1,4 @@
-// Pure math Virtonomics-style City Competition & Slow 8-12h Sale Cycle Engine (NO DOM access)
+// Pure math Virtonomics-style City Competition & Continuous Per-Minute Sales Engine (NO DOM access)
 const VIRTO_MARKET_ENGINE = {
   npcCompetitorsByCity: {
     nyc: [
@@ -43,10 +43,9 @@ const VIRTO_MARKET_ENGINE = {
     ]
   },
 
-  // Expansive Virtonomics-inspired Research Tree (multi-tier, cross-sector)
   techTree: {
-    sales_speed:      { label: "Sales Velocity",       branch: "Retail",        baseCost: 25000, growth: 1.55, maxLvl: 20, desc: "+4% retail turnover & revenue per level." },
-    quality_moat:     { label: "Quality & Process Q",  branch: "Retail",        baseCost: 40000, growth: 1.65, maxLvl: 20, desc: "Pushes output quality above the 10% NPC baseline." },
+    sales_speed:      { label: "Sales Velocity",       branch: "Retail",        baseCost: 25000, growth: 1.55, maxLvl: 20, desc: "+4% items/min sales rate & turnover per level." },
+    quality_moat:     { label: "Quality & Process Q",  branch: "Retail",        baseCost: 40000, growth: 1.65, maxLvl: 20, desc: "Raises product Q above NPC baseline, boosting per-minute demand & marketing ROI." },
     bom_yield:        { label: "BOM Yield",            branch: "Manufacturing", baseCost: 35000, growth: 1.60, maxLvl: 15, desc: "Reduces raw/intermediate input waste per batch." },
     agri_genetics:    { label: "Seed & Crop Genetics", branch: "Farming",       baseCost: 30000, growth: 1.55, maxLvl: 15, desc: "+6% farm output per level (grain, timber, cotton)." },
     animal_husbandry: { label: "Animal Husbandry",     branch: "Livestock",     baseCost: 35000, growth: 1.58, maxLvl: 15, desc: "+6% dairy/meat yield per level." },
@@ -66,12 +65,45 @@ const VIRTO_MARKET_ENGINE = {
       return sum + Math.round(baseOut * (0.7 + Math.min(0.6, (s.employees || 10) * 0.025)));
     }, 0);
     const remainingDemand = Math.max(0, totalDemand - npcSupply - playerSupply);
-    return { city, totalDemand, npcSupply, playerSupply, remainingDemand, npcs, playerSubs };
+    const avgNpcQ = npcs.length ? npcs.reduce((a, n) => a + n.quality, 0) / npcs.length : 10.5;
+    const avgNpcPriceMult = npcs.length ? npcs.reduce((a, n) => a + n.priceMult, 0) / npcs.length : 1.0;
+    return { city, totalDemand, npcSupply, playerSupply, remainingDemand, avgNpcQ, avgNpcPriceMult, npcs, playerSubs };
   },
 
-  getSaleCycleMs(sub) {
-    const hours = Math.max(8, Math.min(12, Number(sub.saleHours) || 10));
-    return hours * 3600 * 1000;
+  // Continuous per-minute sales rate (items/min) driven by Q, marketing, price, and research
+  getSalesRatePerMinute(sub, city, state, industriesCatalog, researchCatalog) {
+    const sec = industriesCatalog?.sectors?.[sub.sector] || industriesCatalog?.sectors?.retail;
+    const mkt = this.getCityMarketBreakdown(city, state, industriesCatalog);
+    const tech = state.techLevels || {};
+    const rLvls = state.researchLevels || {};
+
+    const quality = Number(sub.quality ?? researchCatalog?.getPlayerQualityPct?.(rLvls.quality_moat || 0) ?? 10);
+    const priceMult = Math.max(0.5, Number(sub.priceMult) || 1.0);
+    const qRatio = quality / Math.max(1, mkt.avgNpcQ);
+    const priceElasticity = 1.0 / Math.pow(priceMult / Math.max(0.5, mkt.avgNpcPriceMult), 1.35);
+
+    // Virtonomics-style marketing: penalized if quality lags NPC baseline
+    const dailyMkt = Number(state.marketingBudget) || 0;
+    const truthFactor = Math.max(0.25, Math.min(1.6, quality / Math.max(1, mkt.avgNpcQ)));
+    const mktMult = 1.0 + Math.min(0.85, (dailyMkt / 2500) * 0.25 * truthFactor);
+
+    const salesSpeedLvl = Math.max(tech.sales_speed || 0, rLvls.sales_speed || 0);
+    const speedMult = (1.0 + salesSpeedLvl * 0.04) * (1.0 + ((sub.techLvl || 1) - 1) * 0.08);
+
+    const empFactor = 0.7 + Math.min(0.6, (sub.employees || 10) * 0.025);
+    const baseCapPerMin = ((sec ? sec.dailyOutput : 180) / 1440) * empFactor;
+    const demandShare = Math.min(1.5, Math.max(0.25, (mkt.remainingDemand + mkt.playerSupply * 0.35) / Math.max(1, mkt.totalDemand)));
+
+    const itemsPerMin = baseCapPerMin * speedMult * Math.pow(qRatio, 1.2) * priceElasticity * mktMult * (0.65 + demandShare * 0.5);
+    return {
+      itemsPerMin,
+      itemsPerHour: itemsPerMin * 60,
+      quality,
+      qRatio,
+      mktMult,
+      speedMult,
+      priceElasticity
+    };
   },
 
   formatCountdown(ms) {

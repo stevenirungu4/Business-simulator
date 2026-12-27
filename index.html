@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.8.1</title>
+  <title>Sovereign Holding — v0.8.2</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -70,17 +70,17 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.8.1 • Live BOM/Inventory Deduction • Ticarium 8–12h Sales • Virtonomics Market &amp; Tech • Hoppean Economy</span>
+    <span>v0.8.2 • Continuous Per-Minute Sales (Q + Marketing + Speed) • Live BOM Deduction • Hoppean Economy</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1.0</strong></div>
     <div class="kpi"><label>Treasury</label><strong id="kpi-cash">$250,000</strong></div>
-    <div class="kpi"><label>Imputed Value</label><strong id="kpi-val">$0</strong></div>
+    <div class="kpi"><label>Sales Rate</label><strong id="kpi-rate-pm">0.00/m</strong></div>
     <div class="kpi"><label>Real Rate</label><strong id="kpi-rate">6.0%</strong></div>
     <div class="kpi"><label>Founder Eq</label><strong id="kpi-eq">100%</strong></div>
   </div>
   <div class="controls">
-    <button class="primary" onclick="simStepHours(10)">+10h Sim Step (Test)</button>
+    <button class="primary" onclick="simStepMinutes(600)">+10h Sim Step (Test)</button>
     <button onclick="resetGame()">Reset</button>
   </div>
 </header>
@@ -119,7 +119,7 @@
 
 <section id="tab-retail" class="tab-panel">
   <div class="card">
-    <h2>Retail Shops <span class="muted">Slow Ticarium-style 8–12h real-time sales cycles</span>
+    <h2>Retail Shops <span class="muted">Continuous per-minute sales scaled by Quality, Marketing &amp; Research</span>
       <button class="primary" onclick="buySector('retail')">+ Build Retail Shop ($60k)</button>
     </h2>
     <div id="list-retail" class="sub-grid"></div>
@@ -181,7 +181,7 @@
 
 <section id="tab-research" class="tab-panel">
   <div class="card">
-    <h2>Expansive Research Tree <span class="muted">All 8 branches wired into output, wages, freight &amp; quality</span></h2>
+    <h2>Expansive Research Tree <span class="muted">Sales Velocity &amp; Quality Moat accelerate per-minute sales</span></h2>
     <div id="research-container" class="sub-grid"></div>
   </div>
 </section>
@@ -204,7 +204,7 @@
       <h2>Marketing Spend (Information Friction)</h2>
       <div class="form-row">
         <input type="number" id="mkt-input" min="0" max="10000" step="250" value="0" onchange="setMarketingBudget(this.value)" />
-        <span class="muted">$/day — Truth-check penalizes low-Q hype.</span>
+        <span class="muted">$/day — Low-Q goods get penalized by buyers.</span>
       </div>
     </div>
   </div>
@@ -241,8 +241,8 @@
   <div class="card">
     <h2>In-Game Changelog</h2>
     <ul style="margin-left:18px; font-size:0.8rem; color:#cbd5e1; margin-bottom:12px;">
-      <li><strong>v0.8.1 (2026-12-27):</strong> Wired <code>SUPPLY_CHAIN_ENGINE.resolveInputs()</code> and <code>applyProductionAndSpoilage()</code> into <code>collectUnit()</code> so BOM, freight, and spoilage deduct from treasury and populate inventory. Unified <code>techLevels</code> &amp; <code>researchLevels</code> and connected all 8 tech branches to output, labor, and freight. Fixed <code>state.day</code> drift on 10h steps. Subtracts active player supply in City Market Demand. Synced <code>#mkt-input</code> and added status/error handling to Cloud Sync.</li>
-      <li><strong>v0.8.0:</strong> Redesigned UI with Ticarium-style tabs, slow 8–12h real-time sales cycles, and Virtonomics city competition.</li>
+      <li><strong>v0.8.2 (2026-12-27):</strong> Replaced discrete countdown collection with a continuous per-minute sales engine (<code>items/min</code>) driven by product Quality vs. NPC baseline, Virtonomics marketing truth-check, price elasticity, and Sales Velocity/Quality research. Deducts BOM &amp; freight directly from treasury.</li>
+      <li><strong>v0.8.1:</strong> Wired BOM/inventory deductions, unified research levels, fixed day drift, and added Cloud Sync status.</li>
     </ul>
     <h2>Live Ledger</h2>
     <div class="log-list" id="event-log"></div>
@@ -275,7 +275,7 @@ function defaultInventory() { const o = {}; for (const id of Object.keys(GOODS_C
 function defaultCommodities() { const o = {}; for (const [id, g] of Object.entries(GOODS_CATALOG)) o[id] = { price: g.basePrice, prev: g.basePrice }; return o; }
 
 const DEFAULT_STATE = () => ({
-  day: 1, hoursElapsed: 0, cash: 250000, debt: 0, savingsPool: 1.0,
+  day: 1, hoursElapsed: 0, lastTickMs: Date.now(), cash: 250000, debt: 0, savingsPool: 1.0,
   founderPct: 100, marketingBudget: 0, unlockedTier: 1, selectedCityId: "dal",
   executives: { coo: false, cfo: false, logistics_head: false, cmo: false },
   stakes: {}, marketDrift: {}, techLevels: {},
@@ -285,11 +285,10 @@ const DEFAULT_STATE = () => ({
     {
       id: "sub-1", name: "Dallas Starter Retail", sector: "retail", cityId: "dal",
       quality: 10, priceMult: 1.0, reputation: 70, supplySource: "npc",
-      employees: 12, techLvl: 1, saleHours: 10, nextReadyAt: Date.now() + 10 * 3600 * 1000,
-      lastProfit: 0
+      employees: 12, techLvl: 1, pendingItems: 0, lastProfit: 0
     }
   ],
-  logs: [{ day: 1, type: "system", text: "v0.8.1 loaded. BOM/freight costs deduct directly from treasury." }]
+  logs: [{ day: 1, type: "system", text: "v0.8.2 loaded. Sales run continuously per minute based on Q, marketing & research." }]
 });
 
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || DEFAULT_STATE();
@@ -297,7 +296,7 @@ if (!state.techLevels) state.techLevels = {};
 if (!state.researchLevels) state.researchLevels = { sales_speed: 0, bom_yield: 0, quality_moat: 0 };
 if (!state.inventory) state.inventory = defaultInventory();
 if (!state.commodities) state.commodities = defaultCommodities();
-if (typeof state.hoursElapsed !== "number") state.hoursElapsed = 0;
+if (!state.lastTickMs) state.lastTickMs = Date.now();
 
 function fmt(n) { return (n < 0 ? "-" : "") + "$" + Math.abs(Math.round(n)).toLocaleString(); }
 function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
@@ -312,84 +311,86 @@ function getBranchTechMult(sectorId) {
   return 1.0;
 }
 
-function collectUnit(subId) {
-  const sub = state.subsidiaries.find(s => s.id === subId);
-  if (!sub) return;
-  const now = Date.now();
-  if (now < (sub.nextReadyAt || 0)) return;
-
-  const sec = INDUSTRIES_CATALOG.sectors[sub.sector] || INDUSTRIES_CATALOG.sectors.retail;
-  const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
+function settleMinutes(minutes) {
+  if (minutes <= 0) return;
+  const secCatalog = INDUSTRIES_CATALOG.sectors;
   const syn = HOPPEAN_ENGINE.getSynergies(state, RESEARCH_CATALOG);
   const tech = state.techLevels || {};
+  const dayFraction = minutes / 1440;
 
-  // Wire supply chain, inventory & freight deductions
-  const inputs = SUPPLY_CHAIN_ENGINE.resolveInputs(sub, sec, state, GOODS_CATALOG, RESEARCH_CATALOG);
-  const produced = SUPPLY_CHAIN_ENGINE.applyProductionAndSpoilage(sub, sec, state, GOODS_CATALOG);
+  let totalSoldUnits = 0;
+  let totalNet = 0;
 
-  const wageMult = POPULATION_ECONOMY.getEffectiveWage(city, state) * Math.max(0.55, 1 - (tech.automation_eng || 0) * 0.03);
-  const freightTechMult = Math.max(0.45, 1 - (tech.logistics_route || 0) * 0.035);
-  const empBonus = 0.7 + Math.min(0.6, (sub.employees || 10) * 0.025);
-  const techBonus = 1 + ((sub.techLvl || 1) - 1) * 0.08;
-  const branchMult = getBranchTechMult(sub.sector);
-
-  const grossRev = sec.baseRev * 1.4 * empBonus * techBonus * branchMult * syn.outputMult * (sub.priceMult || 1.0);
-  const laborCost = sec.baseCost * 0.9 * wageMult;
-  const freightCost = inputs.totalFreightCost * syn.freightMult * freightTechMult;
-  const totalCost = laborCost + inputs.totalInputCost + freightCost;
-  const profit = grossRev - totalCost;
-
-  sub.lastProfit = profit;
-  sub.quality = RESEARCH_CATALOG.getPlayerQualityPct(state.researchLevels?.quality_moat || 0);
-  state.cash += profit;
-  sub.nextReadyAt = now + VIRTO_MARKET_ENGINE.getSaleCycleMs(sub);
-
-  addLog("sale", `${sub.name} (+${Math.round(produced)} out, BOM ${fmt(inputs.totalInputCost + freightCost)}): ${fmt(profit)}`);
-  saveState();
-  renderAll();
-}
-
-function simStepHours(hours) {
-  const ms = hours * 3600 * 1000;
-  state.hoursElapsed += hours;
-  state.day += hours / 24;
   for (const sub of state.subsidiaries) {
-    sub.nextReadyAt = (sub.nextReadyAt || Date.now()) - ms;
-    if (Date.now() >= sub.nextReadyAt) collectUnit(sub.id);
+    const sec = secCatalog[sub.sector] || secCatalog.retail;
+    const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
+    const rate = VIRTO_MARKET_ENGINE.getSalesRatePerMinute(sub, city, state, INDUSTRIES_CATALOG, RESEARCH_CATALOG);
+    sub.pendingItems = (sub.pendingItems || 0) + rate.itemsPerMin * minutes;
+    const sold = Math.floor(sub.pendingItems);
+    if (sold <= 0) continue;
+    sub.pendingItems -= sold;
+    totalSoldUnits += sold;
+
+    const batchFraction = sold / Math.max(1, sec.dailyOutput);
+    const inputs = SUPPLY_CHAIN_ENGINE.resolveInputs(sub, sec, state, GOODS_CATALOG, RESEARCH_CATALOG);
+    const produced = SUPPLY_CHAIN_ENGINE.applyProductionAndSpoilage(sub, sec, state, GOODS_CATALOG);
+
+    const wageMult = POPULATION_ECONOMY.getEffectiveWage(city, state) * Math.max(0.55, 1 - (tech.automation_eng || 0) * 0.03);
+    const freightTechMult = Math.max(0.45, 1 - (tech.logistics_route || 0) * 0.035);
+    const branchMult = getBranchTechMult(sub.sector);
+
+    const unitRev = (sec.baseRev / Math.max(1, sec.dailyOutput)) * 1.4 * branchMult * syn.outputMult * (sub.priceMult || 1.0);
+    const grossRev = sold * unitRev;
+    const laborCost = (sec.baseCost * 0.9 * wageMult) * batchFraction;
+    const bomCost = (inputs.totalInputCost + inputs.totalFreightCost * syn.freightMult * freightTechMult) * batchFraction;
+    const net = grossRev - laborCost - bomCost;
+
+    sub.lastProfit = (sub.lastProfit || 0) + net;
+    sub.quality = rate.quality;
+    totalNet += net;
+    void produced;
   }
-  const dayFraction = hours / 24;
-  const execCost = HOPPEAN_ENGINE.getExecutivePayroll(state) * dayFraction;
-  const intCost = state.debt * (HOPPEAN_ENGINE.getRealRate(state) / 360) * dayFraction;
-  const mktCost = (state.marketingBudget || 0) * dayFraction;
-  state.cash -= (execCost + intCost + mktCost);
-  if (mktCost > 0) HOPPEAN_ENGINE.applyMarketingAndTruthCheck(state, RESEARCH_CATALOG);
+
+  const overhead = (HOPPEAN_ENGINE.getExecutivePayroll(state) + state.debt * (HOPPEAN_ENGINE.getRealRate(state) / 360) + (state.marketingBudget || 0)) * dayFraction;
+  state.cash += totalNet - overhead;
+  state.hoursElapsed += minutes / 60;
+  state.day += dayFraction;
+  if ((state.marketingBudget || 0) > 0) HOPPEAN_ENGINE.applyMarketingAndTruthCheck(state, RESEARCH_CATALOG);
+  if (totalSoldUnits > 0 && minutes >= 60) {
+    addLog("sales", `Sold ${totalSoldUnits} items over ${Math.round(minutes / 60)}h • Net ${fmt(totalNet - overhead)}`);
+  }
+}
+
+function liveTick() {
+  const now = Date.now();
+  const elapsedMin = (now - (state.lastTickMs || now)) / 60000;
+  state.lastTickMs = now;
+  if (elapsedMin >= 0.05) {
+    settleMinutes(Math.min(elapsedMin, 120));
+    saveState();
+  }
+  renderAll();
+}
+
+function simStepMinutes(mins) {
+  settleMinutes(mins);
+  state.lastTickMs = Date.now();
   saveState();
   renderAll();
 }
 
-function adjEmp(subId, delta) {
-  const sub = state.subsidiaries.find(s => s.id === subId);
-  if (!sub) return;
-  sub.employees = Math.max(1, (sub.employees || 10) + delta);
-  saveState(); renderAll();
-}
-function adjSaleHours(subId, hrs) {
-  const sub = state.subsidiaries.find(s => s.id === subId);
-  if (!sub) return;
-  sub.saleHours = Math.max(8, Math.min(12, Number(hrs) || 10));
-  saveState(); renderAll();
-}
+function adjEmp(subId, delta) { const s = state.subsidiaries.find(x => x.id === subId); if (s) { s.employees = Math.max(1, (s.employees || 10) + delta); saveState(); renderAll(); } }
+function adjPrice(subId, delta) { const s = state.subsidiaries.find(x => x.id === subId); if (s) { s.priceMult = Math.max(0.6, Math.min(1.6, Number(((s.priceMult || 1) + delta).toFixed(2)))); saveState(); renderAll(); } }
 function buySector(sectorId) {
   const sec = INDUSTRIES_CATALOG.sectors[sectorId];
   if (!sec || sec.unlockTier > state.unlockedTier || state.cash < sec.cost) return;
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
   state.cash -= sec.cost;
-  const saleHours = 10;
   state.subsidiaries.push({
     id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: sectorId, cityId: city.id,
     quality: RESEARCH_CATALOG.getPlayerQualityPct(state.researchLevels?.quality_moat || 0),
     priceMult: 1.0, reputation: 70, supplySource: "internal",
-    employees: 10, techLvl: 1, saleHours, nextReadyAt: Date.now() + saleHours * 3600 * 1000, lastProfit: 0
+    employees: 10, techLvl: 1, pendingItems: 0, lastProfit: 0
   });
   addLog("build", `Built ${city.name} ${sec.label} (${fmt(sec.cost)})`);
   saveState(); renderAll();
@@ -462,42 +463,44 @@ async function pullFromCloud() {
   try {
     el.textContent = "Loading...";
     const d = await (await fetch(u)).json();
-    if (d?.state) { state = d.state; saveState(); renderAll(); el.textContent = "Loaded cloud save"; }
+    if (d?.state) { state = d.state; state.lastTickMs = Date.now(); saveState(); renderAll(); el.textContent = "Loaded cloud save"; }
     else el.textContent = "No save found";
   } catch (e) { el.textContent = "Load error"; }
 }
 
 function renderUnitCards(sectorIds, containerId) {
   const subs = state.subsidiaries.filter(s => sectorIds.includes(s.sector));
-  const now = Date.now();
   const el = document.getElementById(containerId);
   if (!subs.length) { el.innerHTML = `<div class="muted">No units built in this category yet. Unlock the tier on the Map tab and build one above.</div>`; return; }
   el.innerHTML = subs.map(s => {
-    const cycleMs = VIRTO_MARKET_ENGINE.getSaleCycleMs(s);
-    const rem = Math.max(0, (s.nextReadyAt || now) - now);
-    const pct = Math.min(100, Math.round(((cycleMs - rem) / cycleMs) * 100));
-    const ready = rem <= 0;
+    const city = CITIES.find(c => c.id === s.cityId) || CITIES[0];
+    const r = VIRTO_MARKET_ENGINE.getSalesRatePerMinute(s, city, state, INDUSTRIES_CATALOG, RESEARCH_CATALOG);
+    const pct = Math.min(100, Math.round((s.pendingItems || 0) * 100));
     return `<div class="sub-card">
-      <h3>${s.name} <span class="badge">${s.saleHours || 10}h cycle</span></h3>
-      <div class="muted">Employees: <strong>${s.employees || 10}</strong> • Tech: <strong>Lvl ${s.techLvl || 1}</strong> • Q: ${s.quality || 10}%</div>
+      <h3>${s.name} <span class="badge">${r.itemsPerMin.toFixed(2)} items/min</span></h3>
+      <div class="muted">${r.itemsPerHour.toFixed(1)}/hr • Q: <strong>${r.quality.toFixed(1)}%</strong> • Price: <strong>${(s.priceMult||1).toFixed(2)}x</strong> • Emp: <strong>${s.employees||10}</strong></div>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-      <div class="muted">${ready ? '<strong class="pos">READY TO COLLECT</strong>' : 'Next sale in ' + VIRTO_MARKET_ENGINE.formatCountdown(rem)}</div>
+      <div class="muted">Next whole-unit sale: ${pct}% • Mkt boost: ${r.mktMult.toFixed(2)}x • Speed: ${r.speedMult.toFixed(2)}x</div>
       <div class="form-row" style="margin-top:8px;">
-        <button ${ready ? 'class="primary"' : 'disabled'} onclick="collectUnit('${s.id}')">Collect</button>
+        <button onclick="adjPrice('${s.id}', -0.05)">-5% Price</button>
+        <button onclick="adjPrice('${s.id}', 0.05)">+5% Price</button>
         <button onclick="adjEmp('${s.id}', -2)">-2 Emp</button>
         <button onclick="adjEmp('${s.id}', 2)">+2 Emp</button>
-        <select onchange="adjSaleHours('${s.id}', this.value)" style="background:#0f1419;color:#e6edf3;border:1px solid #2a3644;border-radius:4px;padding:3px;">
-          ${[8,9,10,11,12].map(h => `<option value="${h}" ${(s.saleHours||10)==h?'selected':''}>${h}h</option>`).join("")}
-        </select>
       </div>
     </div>`;
   }).join("");
 }
 
 function renderAll() {
+  let totalIpm = 0;
+  for (const s of state.subsidiaries) {
+    const c = CITIES.find(x => x.id === s.cityId) || CITIES[0];
+    totalIpm += VIRTO_MARKET_ENGINE.getSalesRatePerMinute(s, c, state, INDUSTRIES_CATALOG, RESEARCH_CATALOG).itemsPerMin;
+  }
+
   document.getElementById("kpi-day").textContent = state.day.toFixed(1);
   document.getElementById("kpi-cash").textContent = fmt(state.cash);
-  document.getElementById("kpi-val").textContent = fmt(HOPPEAN_ENGINE.getImputedHoldingValuation(state, GOODS_CATALOG));
+  document.getElementById("kpi-rate-pm").textContent = totalIpm.toFixed(2) + "/m";
   document.getElementById("kpi-rate").textContent = (HOPPEAN_ENGINE.getRealRate(state) * 100).toFixed(1) + "%";
   document.getElementById("kpi-eq").textContent = state.founderPct + "%";
 
@@ -533,7 +536,7 @@ function renderAll() {
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
   const mkt = VIRTO_MARKET_ENGINE.getCityMarketBreakdown(city, state, INDUSTRIES_CATALOG);
   document.getElementById("city-market-panel").innerHTML = `
-    <div style="margin-bottom:8px;"><strong>${city.name}</strong> • Demand: <strong>${mkt.totalDemand.toLocaleString()}</strong> • NPC: <strong>${mkt.npcSupply.toLocaleString()}</strong> • You: <strong>${mkt.playerSupply.toLocaleString()}</strong> • Unmet: <strong class="pos">${mkt.remainingDemand.toLocaleString()}</strong></div>
+    <div style="margin-bottom:8px;"><strong>${city.name}</strong> • Avg NPC Q: <strong>${mkt.avgNpcQ.toFixed(1)}%</strong> • Demand: <strong>${mkt.totalDemand.toLocaleString()}</strong> • NPC: <strong>${mkt.npcSupply.toLocaleString()}</strong> • You: <strong>${mkt.playerSupply.toLocaleString()}</strong> • Unmet: <strong class="pos">${mkt.remainingDemand.toLocaleString()}</strong></div>
     <table>
       <thead><tr><th>NPC Competitor</th><th>Sector</th><th>Share</th><th>Supply</th><th>Price</th><th>Q</th></tr></thead>
       <tbody>${mkt.npcs.map(n => `<tr><td>${n.name}</td><td>${n.sector}</td><td>${Math.round(n.share*100)}%</td><td>${n.supply.toLocaleString()}</td><td>${n.priceMult.toFixed(2)}x</td><td>${n.quality}%</td></tr>`).join("")}</tbody>
@@ -579,9 +582,9 @@ function renderAll() {
   document.getElementById("event-log").innerHTML = state.logs.map(l => `<div class="log-entry"><span>D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`).join("");
 }
 
-setInterval(renderAll, 1000);
+setInterval(liveTick, 2000);
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-renderAll();
+liveTick();
 </script>
 </body>
 </html>
