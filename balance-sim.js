@@ -20,7 +20,12 @@ function runScenario({
     equityPct,
     marketingBudget,
     subsidiaries: [{ id: "sub-1", sector: "retail_grocery", cityId: "dal" }],
-    executives: { coo: Boolean(hireCoo), cfo: Boolean(hireCfo), logistics_head: false, cmo: false },
+    executives: {
+      coo: Boolean(hireCoo),
+      cfo: Boolean(hireCfo),
+      logistics_head: false,
+      cmo: false
+    },
     dailyHistory: []
   };
 
@@ -36,9 +41,11 @@ function runScenario({
     state.savingsPool = Math.max(0.25, Math.min(1.8, savingsPool + Math.sin(d / 7) * 0.03));
     const mods = HOPPEAN.getCanonicalModifiers(state, null);
     const realRate = HOPPEAN.getRealRate(state);
-    const opProfit = starterDailyNet * hoursFactor * mods.outputMult * (1 + d * 0.004)
+    const opProfit =
+      starterDailyNet * hoursFactor * mods.outputMult * (1 + d * 0.004)
       - HOPPEAN.getExecutivePayroll(state)
       - mods.marketingBudget;
+
     const interest = remainingDebt * (realRate / 360);
     const netCash = opProfit - interest;
 
@@ -72,4 +79,6 @@ function runScenario({
   };
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = { runScenario };
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { runScenario };
+}
