@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.6.1</title>
+  <title>Sovereign Holding — v0.7.0</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -25,9 +25,9 @@
     }
     .brand h1 { font-size: 1.15rem; }
     .brand span { font-size: 0.78rem; color: var(--muted); }
-    .kpis { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; }
-    .kpi label { display: block; color: var(--muted); font-size: 0.68rem; text-transform: uppercase; }
-    .kpi strong { font-size: 0.94rem; }
+    .kpis { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.84rem; }
+    .kpi label { display: block; color: var(--muted); font-size: 0.66rem; text-transform: uppercase; }
+    .kpi strong { font-size: 0.92rem; }
     .pos { color: var(--green); } .neg { color: var(--red); } .muted { color: var(--muted); font-size: 0.76rem; }
     .controls, nav.tabs, .form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     nav.tabs { margin-bottom: 12px; }
@@ -55,14 +55,14 @@
     th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
     .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; background: var(--panel-alt); border: 1px solid var(--border); }
-    input[type="url"], input[type="range"] { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.82rem; }
+    input[type="url"], input[type="range"], input[type="number"] { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 0.82rem; }
     .log-list { max-height: 360px; overflow-y: auto; font-size: 0.8rem; }
     .log-entry { padding: 7px 8px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
     .log-entry .tick { color: var(--muted); min-width: 48px; font-family: monospace; }
-    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; }
+    .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 10px; }
     .sub-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 0.82rem; }
     .sub-card h3 { font-size: 0.92rem; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .sub-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .sub-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -70,14 +70,14 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.6.1 • Lean 5-Module Economy • Hoppean Sound-Money</span>
+    <span>v0.7.0 • Hoppean Sound-Money • 6-Module PWA</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1</strong></div>
     <div class="kpi"><label>Treasury</label><strong id="kpi-cash">$250,000</strong></div>
-    <div class="kpi"><label>Net / Day</label><strong id="kpi-net">$0</strong></div>
-    <div class="kpi"><label>Sales Speed</label><strong id="kpi-speed">1.00x</strong></div>
-    <div class="kpi"><label>Quality Moat</label><strong id="kpi-q">10%</strong></div>
+    <div class="kpi"><label>Imputed Value</label><strong id="kpi-val">$0</strong></div>
+    <div class="kpi"><label>FCF / Day</label><strong id="kpi-net">$0</strong></div>
+    <div class="kpi"><label>Founder Eq</label><strong id="kpi-eq">100%</strong></div>
     <div class="kpi"><label>Loop</label><strong id="kpi-loop" class="pos">OK</strong></div>
   </div>
   <div class="controls">
@@ -91,9 +91,11 @@
 <nav class="tabs">
   <button class="active" onclick="showTab('overview', this)">Map &amp; Unlock Ladder</button>
   <button onclick="showTab('subsidiaries', this)">Subsidiaries &amp; B2B</button>
-  <button onclick="showTab('research', this)">Research Lab</button>
-  <button onclick="showTab('market', this)">Market &amp; Inventory</button>
-  <button onclick="showTab('settings', this)">Cloud &amp; Dev Log</button>
+  <button onclick="showTab('board', this)">Board &amp; Capital</button>
+  <button onclick="showTab('exchange', this)">Stock Market &amp; M&amp;A</button>
+  <button onclick="showTab('research', this)">R&amp;D &amp; Synergies</button>
+  <button onclick="showTab('market', this)">Goods &amp; Hubs</button>
+  <button onclick="showTab('settings', this)">Cloud &amp; Changelog</button>
 </nav>
 
 <section id="tab-overview" class="tab-panel active">
@@ -113,6 +115,8 @@
       <div id="city-inspector" style="margin-top:12px;"></div>
     </div>
     <div class="card">
+      <h2>Cost vs. Revenue Center P&amp;L (Last Day)</h2>
+      <div id="pnl-summary" style="font-size:0.84rem; margin-bottom:12px;"></div>
       <h2>Live Ledger &amp; Supply Feed</h2>
       <div class="log-list" id="event-log"></div>
     </div>
@@ -121,13 +125,49 @@
 
 <section id="tab-subsidiaries" class="tab-panel">
   <div class="card">
-    <h2>Active Subsidiaries
+    <h2>Active Subsidiaries (Revenue Centers)
       <span class="controls">
-        <button onclick="batchSwitchSupply('internal')">Batch: Use Internal B2B</button>
-        <button onclick="batchSwitchSupply('npc')">Batch: Use NPC Backstop</button>
+        <button onclick="batchSwitchSupply('internal')">Batch: Internal B2B</button>
+        <button onclick="batchSwitchSupply('npc')">Batch: NPC Backstop</button>
       </span>
     </h2>
     <div id="subs-container" class="sub-grid"></div>
+  </div>
+</section>
+
+<section id="tab-board" class="tab-panel">
+  <div class="grid-2">
+    <div class="card">
+      <h2>Executive Board (Agency Cost Seats)</h2>
+      <div id="execs-container" class="sub-grid"></div>
+    </div>
+    <div class="card">
+      <h2>Capital Structure: Equity vs. Debt Fork</h2>
+      <p class="muted" style="margin-bottom:10px;">Debt is backed by real saved purchasing power (<code>savingsPool</code>). Equity injects cash immediately but permanently dilutes founder ownership.</p>
+      <div class="form-row" style="margin-bottom:10px;">
+        <button class="primary" onclick="borrow(50000)">Borrow $50k</button>
+        <button onclick="repay(50000)">Repay $50k</button>
+        <button onclick="issueEquity(10, 120000)">Issue 10% Eq (+$120k)</button>
+        <button onclick="issueEquity(20, 220000)">Issue 20% Eq (+$220k)</button>
+      </div>
+      <div id="capital-stats" class="muted" style="font-size:0.84rem;"></div>
+      <h2 style="margin-top:14px;">Marketing Spend (Information Friction)</h2>
+      <div class="form-row">
+        <label class="muted">Daily Budget ($):</label>
+        <input type="number" id="mkt-input" min="0" max="10000" step="250" value="0" onchange="setMarketingBudget(this.value)" />
+        <span class="muted">Truth-check: marketing 10% NPC-quality goods decays rep.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-exchange" class="tab-panel">
+  <div class="card">
+    <h2>Stock Market &amp; M&amp;A <span class="muted">51% = dividend control • 100% = full subsidiary absorption</span></h2>
+    <table>
+      <thead><tr><th>Ticker</th><th>Company</th><th>Sector</th><th>Price</th><th>Owned</th><th>Est. Value</th><th>Action</th></tr></thead>
+      <tbody id="market-table"></tbody>
+    </table>
   </div>
 </section>
 
@@ -135,6 +175,10 @@
   <div class="card">
     <h2>R&amp;D Tracks <span class="muted">NPC wholesale stays at 10% baseline quality</span></h2>
     <div id="research-container" class="sub-grid"></div>
+  </div>
+  <div class="card">
+    <h2>Cross-Sector Research Synergies</h2>
+    <div id="synergy-container" class="sub-grid"></div>
   </div>
 </section>
 
@@ -153,11 +197,6 @@
         <thead><tr><th>Hub</th><th>Pop</th><th>Wage</th><th>Units</th></tr></thead>
         <tbody id="pop-table"></tbody>
       </table>
-      <div class="form-row" style="margin-top:12px;">
-        <button class="primary" onclick="borrow(50000)">Borrow $50k</button>
-        <button onclick="repay(50000)">Repay $50k</button>
-        <span class="muted">Debt: <strong id="fin-debt">$0</strong></span>
-      </div>
     </div>
   </div>
 </section>
@@ -174,14 +213,10 @@
     </div>
   </div>
   <div class="card">
-    <h2>v0.6.1 Architecture &amp; Fixes</h2>
+    <h2>In-Game Changelog</h2>
     <ul style="margin-left:18px; font-size:0.82rem; color:#cbd5e1;">
-      <li><code>goods-catalog.js</code> — 18 SKUs, tiers, mass, spoilage, 10% NPC baseline.</li>
-      <li><code>industries-catalog.js</code> — Unlock ladder, 16 sectors, BOM recipes, NPC wholesale penalties.</li>
-      <li><code>research-catalog.js</code> — Sales velocity, BOM yield, quality moat R&amp;D curves.</li>
-      <li><code>supply-chain-engine.js</code> — Pure-math BOM resolution, internal B2B vs NPC backstop, freight, spoilage.</li>
-      <li><code>population-economy.js</code> — City cohorts, elasticity, wage tightness, research-boosted retail clearing.</li>
-      <li><strong>v0.6.1 Fixes:</strong> Dynamic inventory initialization from <code>GOODS_CATALOG</code>, per-subsidiary supply source toggle, internal vs. NPC transfer telemetry on cards, sticky loop <code>ERR</code> indicator recovery, and legacy <code>business-catalog.js</code> retired.</li>
+      <li><strong>v0.7.0 (2026-12-27):</strong> Added <code>hoppean-engine.js</code> with DCF imputed valuation, Stock Market &amp; M&amp;A (5 regional firms, 51%/100% control), Equity vs. Debt capital fork (founder dilution), 4 Executive Board seats (COO, CFO, Head of Logistics, CMO), Cost Center vs. Revenue Center P&amp;L separation, Marketing budget with quality truth-check, and 3 Cross-Sector Research Synergies (Just-in-Time Freight, Brand Premium, Cold-Chain). Added standalone <code>balance-sim.js</code> harness and bumped service worker cache to <code>v0.7.0</code>.</li>
+      <li><strong>v0.6.1:</strong> Dynamic inventory initialization from <code>GOODS_CATALOG</code>, per-subsidiary supply source toggle, internal vs. NPC transfer telemetry on cards, sticky loop <code>ERR</code> indicator recovery, and legacy <code>business-catalog.js</code> retired.</li>
     </ul>
   </div>
 </section>
@@ -191,6 +226,7 @@
 <script src="./research-catalog.js"></script>
 <script src="./supply-chain-engine.js"></script>
 <script src="./population-economy.js"></script>
+<script src="./hoppean-engine.js"></script>
 <script>
 const CITIES = [
   { id: "nyc", name: "New York", x: 675, y: 155, wealth: 1.35, wage: 1.35, demandBase: 14000 },
@@ -211,22 +247,21 @@ function defaultInventory() {
   for (const id of Object.keys(GOODS_CATALOG)) out[id] = 0;
   return out;
 }
-
 function defaultCommodities() {
   const out = {};
-  for (const [id, g] of Object.entries(GOODS_CATALOG)) {
-    out[id] = { price: g.basePrice, prev: g.basePrice };
-  }
+  for (const [id, g] of Object.entries(GOODS_CATALOG)) out[id] = { price: g.basePrice, prev: g.basePrice };
   return out;
 }
 
 const DEFAULT_STATE = () => ({
   day: 1, cash: 250000, debt: 0, savingsPool: 1.0,
-  selectedCityId: "dal", paused: false, speedMs: 2500,
-  unlockedTier: 1,
+  founderPct: 100, marketingBudget: 0,
+  executives: { coo: false, cfo: false, logistics_head: false, cmo: false },
+  stakes: {}, marketDrift: {}, dailyHistory: [],
+  lastPnl: { opProfit: 0, execCost: 0, interestCost: 0, marketingCost: 0, dividends: 0, fcf: 0 },
+  selectedCityId: "dal", paused: false, speedMs: 2500, unlockedTier: 1,
   researchLevels: { sales_speed: 0, bom_yield: 0, quality_moat: 0 },
-  inventory: defaultInventory(),
-  commodities: defaultCommodities(),
+  inventory: defaultInventory(), commodities: defaultCommodities(),
   subsidiaries: [
     {
       id: "sub-1", name: "Dallas Starter Retail", sector: "retail", cityId: "dal",
@@ -234,17 +269,21 @@ const DEFAULT_STATE = () => ({
       lastProfit: 0, lastInternal: 0, lastNpc: 0
     }
   ],
-  logs: [{ day: 1, type: "system", text: "v0.6.1 loaded. Start with Retail; NPC wholesale backstops unlocked inputs until you integrate vertically." }]
+  logs: [{ day: 1, type: "system", text: "v0.7.0 loaded. Hoppean Valuation, Board, Stock Market/M&A, Equity/Debt Fork, Marketing & Synergies active." }]
 });
 
-// Safe migration: keeps older saves working, stores ONLY runtime balances (never static catalogs)
 function normalizeState(raw) {
   const base = DEFAULT_STATE();
   if (!raw || typeof raw !== "object") return base;
   return {
-    ...base,
-    ...raw,
-    unlockedTier: raw.unlockedTier || 1,
+    ...base, ...raw,
+    founderPct: raw.founderPct ?? 100,
+    marketingBudget: raw.marketingBudget ?? 0,
+    executives: { ...base.executives, ...(raw.executives || {}) },
+    stakes: { ...(raw.stakes || {}) },
+    marketDrift: { ...(raw.marketDrift || {}) },
+    dailyHistory: Array.isArray(raw.dailyHistory) ? raw.dailyHistory.slice(-14) : [],
+    lastPnl: { ...base.lastPnl, ...(raw.lastPnl || {}) },
     researchLevels: { ...base.researchLevels, ...(raw.researchLevels || {}) },
     inventory: { ...base.inventory, ...(raw.inventory || {}) },
     commodities: { ...base.commodities, ...(raw.commodities || {}) },
@@ -299,9 +338,8 @@ async function pullFromCloud() {
 
 function fmt(n) { return (n < 0 ? "-" : "") + "$" + Math.abs(Math.round(n)).toLocaleString(); }
 function addLog(type, text) { state.logs.unshift({ day: state.day, type, text }); if (state.logs.length > 100) state.logs.pop(); }
-function getInterestRate() { return Math.max(0.03, Math.min(0.18, 0.06 / Math.max(0.25, state.savingsPool))); }
 
-function calcSub(sub, mutateInventory = false) {
+function calcSub(sub, mutateInventory = false, synergies = null) {
   const sec = INDUSTRIES_CATALOG.sectors[sub.sector] || INDUSTRIES_CATALOG.sectors.retail;
   const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
   const speedMult = RESEARCH_CATALOG.getSalesSpeedMult(state.researchLevels.sales_speed);
@@ -311,11 +349,13 @@ function calcSub(sub, mutateInventory = false) {
   const demandUnits = POPULATION_ECONOMY.getSkuDemandUnits(city, sec.skuCategory, sub.priceMult, sub.quality, sub.reputation, state, speedMult);
   const effWage = POPULATION_ECONOMY.getEffectiveWage(city, state);
   const demandMult = Math.max(0.35, Math.min(1.8, demandUnits / Math.max(1, city.demandBase)));
-  const revenue = sec.baseRev * sub.priceMult * demandMult * sat;
+  const brandBoost = synergies?.brandPremium ? 1.15 : 1.0;
+  const revenue = sec.baseRev * sub.priceMult * demandMult * sat * brandBoost;
 
   let supply = { totalInputCost: sec.baseCost * 0.5, totalFreightCost: 0, internalTransfers: 0, npcPurchases: 0 };
   if (mutateInventory) {
     supply = SUPPLY_CHAIN_ENGINE.resolveInputs(sub, sec, state, GOODS_CATALOG, RESEARCH_CATALOG);
+    supply.totalFreightCost *= (synergies?.freightMult || 1.0);
     SUPPLY_CHAIN_ENGINE.applyProductionAndSpoilage(sub, sec, state, GOODS_CATALOG);
   }
   const laborCost = sec.baseCost * sec.laborWeight * effWage;
@@ -332,16 +372,39 @@ function advanceDay() {
       c.prev = c.price;
       c.price = Math.max(g.basePrice * 0.55, Math.min(g.basePrice * 1.9, c.price + (g.basePrice - c.price) * 0.1 + (Math.random() - 0.5) * 0.08));
     }
-    let net = 0;
+    for (const f of HOPPEAN_ENGINE.marketFirms) {
+      const cur = state.marketDrift[f.ticker] || 1.0;
+      state.marketDrift[f.ticker] = Math.max(0.7, Math.min(1.4, cur + (Math.random() - 0.5) * 0.04));
+    }
+
+    const synergies = HOPPEAN_ENGINE.getSynergies(state, RESEARCH_CATALOG);
+    let opProfit = 0;
     for (const sub of state.subsidiaries) {
-      const res = calcSub(sub, true);
+      const res = calcSub(sub, true, synergies);
       sub.lastProfit = res.profit;
       sub.lastInternal = res.supply.internalTransfers;
       sub.lastNpc = res.supply.npcPurchases;
-      net += res.profit;
+      opProfit += res.profit;
     }
-    net -= state.debt * (getInterestRate() / 360);
-    state.cash += net;
+
+    let dividends = 0;
+    for (const f of HOPPEAN_ENGINE.marketFirms) {
+      const shares = state.stakes[f.ticker] || 0;
+      if (shares > 0 && shares < f.totalShares) {
+        dividends += (shares / f.totalShares) * f.baseCashflow * f.payoutRatio;
+      }
+    }
+
+    const execCost = HOPPEAN_ENGINE.getExecutivePayroll(state);
+    const interestCost = state.debt * (HOPPEAN_ENGINE.getRealRate(state) / 360);
+    const marketingCost = HOPPEAN_ENGINE.applyMarketingAndTruthCheck(state, RESEARCH_CATALOG);
+    const fcf = opProfit + dividends - execCost - interestCost - marketingCost;
+
+    state.cash += fcf;
+    state.lastPnl = { opProfit, dividends, execCost, interestCost, marketingCost, fcf };
+    state.dailyHistory.push({ day: state.day, opProfit, fcf });
+    if (state.dailyHistory.length > 14) state.dailyHistory.shift();
+
     lastLoopError = false;
     saveState(); renderAll();
   } catch (e) {
@@ -376,6 +439,46 @@ function toggleSubSupply(subId) {
   addLog("B2B", `${sub.name} switched to ${sub.supplySource === "internal" ? "Internal B2B" : "NPC Backstop"}`);
   saveState(); renderAll();
 }
+function toggleExec(execId) {
+  state.executives[execId] = !state.executives[execId];
+  const ex = HOPPEAN_ENGINE.executives[execId];
+  addLog("board", `${state.executives[execId] ? "Hired" : "Dismissed"} ${ex.title} (${fmt(ex.salaryPerDay)}/d)`);
+  saveState(); renderAll();
+}
+function issueEquity(pct, cashGain) {
+  if (state.founderPct - pct < 20) return;
+  state.founderPct -= pct;
+  state.cash += cashGain;
+  addLog("capital", `Issued ${pct}% equity for ${fmt(cashGain)}. Founder stake now ${state.founderPct}%.`);
+  saveState(); renderAll();
+}
+function setMarketingBudget(val) {
+  state.marketingBudget = Math.max(0, Math.min(10000, Number(val) || 0));
+  addLog("mkt", `Daily marketing budget set to ${fmt(state.marketingBudget)}/d`);
+  saveState(); renderAll();
+}
+function buyShares(ticker, qty) {
+  const firm = HOPPEAN_ENGINE.marketFirms.find(f => f.ticker === ticker);
+  if (!firm) return;
+  const owned = state.stakes[ticker] || 0;
+  const buyQty = Math.min(qty, firm.totalShares - owned);
+  if (buyQty <= 0) return;
+  const price = HOPPEAN_ENGINE.getMarketFirmSharePrice(firm, state);
+  const cost = buyQty * price;
+  if (state.cash < cost) return;
+  state.cash -= cost;
+  state.stakes[ticker] = owned + buyQty;
+  addLog("M&A", `Bought ${buyQty} shares of ${ticker} for ${fmt(cost)} (${Math.round(state.stakes[ticker] / firm.totalShares * 100)}%)`);
+  if (state.stakes[ticker] >= firm.totalShares) {
+    state.subsidiaries.push({
+      id: "ma-" + ticker, name: firm.name + " (Acquired)", sector: firm.sector,
+      cityId: firm.cityId, quality: 5, priceMult: 1.0, reputation: 80,
+      supplySource: "internal", lastProfit: firm.baseCashflow, lastInternal: 0, lastNpc: 0
+    });
+    addLog("M&A", `100% control reached! Absorbed ${firm.name} into Holding subsidiaries.`);
+  }
+  saveState(); renderAll();
+}
 function buyResearch(trackId) {
   const lvl = state.researchLevels[trackId] || 0;
   const cost = RESEARCH_CATALOG.getUpgradeCost(trackId, lvl);
@@ -402,18 +505,25 @@ function showTab(name, btn) {
 }
 
 function renderAll() {
-  const net = state.subsidiaries.reduce((a, s) => a + s.lastProfit, 0) - state.debt * (getInterestRate() / 360);
+  const val = HOPPEAN_ENGINE.getImputedHoldingValuation(state, GOODS_CATALOG);
+  const pnl = state.lastPnl || {};
   document.getElementById("kpi-day").textContent = state.day;
   document.getElementById("kpi-cash").textContent = fmt(state.cash);
-  document.getElementById("kpi-net").textContent = fmt(net);
-  document.getElementById("kpi-net").className = net >= 0 ? "pos" : "neg";
-  document.getElementById("kpi-speed").textContent = RESEARCH_CATALOG.getSalesSpeedMult(state.researchLevels.sales_speed).toFixed(2) + "x";
-  document.getElementById("kpi-q").textContent = RESEARCH_CATALOG.getPlayerQualityPct(state.researchLevels.quality_moat) + "%";
+  document.getElementById("kpi-val").textContent = fmt(val);
+  document.getElementById("kpi-net").textContent = fmt(pnl.fcf || 0);
+  document.getElementById("kpi-net").className = (pnl.fcf || 0) >= 0 ? "pos" : "neg";
+  document.getElementById("kpi-eq").textContent = state.founderPct + "%";
 
   const loopEl = document.getElementById("kpi-loop");
   if (lastLoopError) { loopEl.textContent = "ERR"; loopEl.className = "neg"; }
   else if (state.paused) { loopEl.textContent = "PAUSED"; loopEl.className = "muted"; }
   else { loopEl.textContent = "OK"; loopEl.className = "pos"; }
+
+  const overhead = (pnl.execCost || 0) + (pnl.interestCost || 0) + (pnl.marketingCost || 0);
+  document.getElementById("pnl-summary").innerHTML = `
+    <div>Revenue Centers (Ops + Divs): <strong class="pos">${fmt((pnl.opProfit || 0) + (pnl.dividends || 0))}</strong></div>
+    <div>Cost Centers (Board + Debt + Mkt): <strong class="neg">-${fmt(overhead)}</strong></div>
+    <div>True Holding FCF / Day: <strong class="${(pnl.fcf || 0) >= 0 ? 'pos' : 'neg'}">${fmt(pnl.fcf || 0)}</strong></div>`;
 
   document.getElementById("unlock-ladder").innerHTML = INDUSTRIES_CATALOG.unlockLadder.map(t => {
     const unlocked = state.unlockedTier >= t.tier;
@@ -453,13 +563,35 @@ function renderAll() {
     const nextMode = s.supplySource === "internal" ? "NPC" : "Internal";
     return `<div class="sub-card">
       <h3>${s.name} <span class="badge">${s.supplySource}</span></h3>
-      <div class="muted">${sec.archetype || s.sector} • Output: ${sec.outputGood || '-'}</div>
+      <div class="muted">${sec.archetype || s.sector} • Output: ${sec.outputGood || '-'} • Rep: ${Math.round(s.reputation || 0)}</div>
       <div style="margin:6px 0;">Net: <strong class="${s.lastProfit>=0?'pos':'neg'}">${fmt(s.lastProfit)}/d</strong></div>
       <div class="muted">Inputs/d: ${Math.round(s.lastInternal || 0)} internal • ${Math.round(s.lastNpc || 0)} NPC</div>
-      <div class="sub-actions">
-        <button onclick="toggleSubSupply('${s.id}')">Switch to ${nextMode}</button>
-      </div>
+      <div class="sub-actions"><button onclick="toggleSubSupply('${s.id}')">Switch to ${nextMode}</button></div>
     </div>`;
+  }).join("");
+
+  document.getElementById("execs-container").innerHTML = Object.values(HOPPEAN_ENGINE.executives).map(ex => {
+    const hired = Boolean(state.executives[ex.id]);
+    return `<div class="sub-card">
+      <h3>${ex.title} <span class="badge">${hired ? 'Active' : 'Vacant'}</span></h3>
+      <div class="muted" style="margin:4px 0;">${ex.desc}</div>
+      <div>Salary: <strong>${fmt(ex.salaryPerDay)}/day</strong></div>
+      <div class="sub-actions"><button class="${hired ? '' : 'primary'}" onclick="toggleExec('${ex.id}')">${hired ? 'Dismiss' : 'Hire'}</button></div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("capital-stats").innerHTML = `Debt: <strong>${fmt(state.debt)}</strong> • Real Rate: <strong>${(HOPPEAN_ENGINE.getRealRate(state) * 100).toFixed(2)}%</strong> • Savings Pool: <strong>${state.savingsPool.toFixed(2)}x</strong> • Founder Equity: <strong>${state.founderPct}%</strong>`;
+  document.getElementById("mkt-input").value = state.marketingBudget || 0;
+
+  document.getElementById("market-table").innerHTML = HOPPEAN_ENGINE.marketFirms.map(f => {
+    const price = HOPPEAN_ENGINE.getMarketFirmSharePrice(f, state);
+    const owned = state.stakes[f.ticker] || 0;
+    const pct = Math.round((owned / f.totalShares) * 100);
+    return `<tr>
+      <td><strong>${f.ticker}</strong></td><td>${f.name}</td><td>${f.sector}</td>
+      <td>${fmt(price)}</td><td>${pct}% (${owned})</td><td>${fmt(price * owned)}</td>
+      <td><button ${owned >= f.totalShares || state.cash < price * 100 ? 'disabled' : 'class="primary"'} onclick="buyShares('${f.ticker}', 100)">+10%</button></td>
+    </tr>`;
   }).join("");
 
   document.getElementById("research-container").innerHTML = Object.entries(RESEARCH_CATALOG.tracks).map(([id, t]) => {
@@ -472,13 +604,19 @@ function renderAll() {
     </div>`;
   }).join("");
 
+  const syn = HOPPEAN_ENGINE.getSynergies(state, RESEARCH_CATALOG);
+  document.getElementById("synergy-container").innerHTML = [
+    { name: "Just-in-Time Freight", active: syn.jitFreight, desc: "Requires BOM Yield Lvl 2 + Logistics sub (-10% freight mass cost)." },
+    { name: "Brand Premium", active: syn.brandPremium, desc: "Requires 20% Quality + active Marketing (+15% revenue lift)." },
+    { name: "Cold-Chain Synergy", active: syn.coldChain, desc: "Requires Food Plant + Livestock in same city (-25% spoilage)." }
+  ].map(s => `<div class="sub-card"><h3>${s.name} <span class="badge ${s.active ? 'pos' : ''}">${s.active ? 'ACTIVE' : 'LOCKED'}</span></h3><div class="muted">${s.desc}</div></div>`).join("");
+
   document.getElementById("goods-table").innerHTML = Object.values(GOODS_CATALOG).map(g =>
     `<tr><td>${g.label}</td><td>T${g.tier}</td><td>$${(state.commodities[g.id]?.price || g.basePrice).toFixed(2)}</td><td>${Math.round(state.inventory[g.id] || 0)}</td><td>${g.npcQ}%</td></tr>`
   ).join("");
   document.getElementById("pop-table").innerHTML = CITIES.map(c =>
     `<tr><td>${c.name}</td><td>${POPULATION_ECONOMY.getCityPopulation(c, state).toLocaleString()}</td><td>${POPULATION_ECONOMY.getEffectiveWage(c, state).toFixed(2)}x</td><td>${state.subsidiaries.filter(s => s.cityId === c.id).length}</td></tr>`
   ).join("");
-  document.getElementById("fin-debt").textContent = fmt(state.debt);
   document.getElementById("event-log").innerHTML = state.logs.map(l => `<div class="log-entry"><span class="tick">D${l.day}</span><span class="badge">${l.type}</span><span>${l.text}</span></div>`).join("");
 }
 

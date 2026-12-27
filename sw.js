@@ -1,4 +1,4 @@
-const CACHE_NAME = "sovereign-holding-v0.6.1";
+const CACHE_NAME = "sovereign-holding-v0.7.0";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,8 @@ const ASSETS = [
   "./industries-catalog.js",
   "./research-catalog.js",
   "./supply-chain-engine.js",
-  "./population-economy.js"
+  "./population-economy.js",
+  "./hoppean-engine.js"
 ];
 
 self.addEventListener("install", (event) => {
