@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.8.0</title>
+  <title>Sovereign Holding — v0.8.1</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -70,10 +70,10 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.8.0 • Ticarium Tabs &amp; 8–12h Sales • Virtonomics Market &amp; Tech • Hoppean Economy</span>
+    <span>v0.8.1 • Live BOM/Inventory Deduction • Ticarium 8–12h Sales • Virtonomics Market &amp; Tech • Hoppean Economy</span>
   </div>
   <div class="kpis">
-    <div class="kpi"><label>Cycle</label><strong id="kpi-day">1</strong></div>
+    <div class="kpi"><label>Day</label><strong id="kpi-day">1.0</strong></div>
     <div class="kpi"><label>Treasury</label><strong id="kpi-cash">$250,000</strong></div>
     <div class="kpi"><label>Imputed Value</label><strong id="kpi-val">$0</strong></div>
     <div class="kpi"><label>Real Rate</label><strong id="kpi-rate">6.0%</strong></div>
@@ -181,7 +181,7 @@
 
 <section id="tab-research" class="tab-panel">
   <div class="card">
-    <h2>Expansive Research Tree <span class="muted">Combined Virtonomics &amp; Holding R&amp;D tracks</span></h2>
+    <h2>Expansive Research Tree <span class="muted">All 8 branches wired into output, wages, freight &amp; quality</span></h2>
     <div id="research-container" class="sub-grid"></div>
   </div>
 </section>
@@ -204,7 +204,7 @@
       <h2>Marketing Spend (Information Friction)</h2>
       <div class="form-row">
         <input type="number" id="mkt-input" min="0" max="10000" step="250" value="0" onchange="setMarketingBudget(this.value)" />
-        <span class="muted">$/cycle — Truth-check penalizes low-Q hype.</span>
+        <span class="muted">$/day — Truth-check penalizes low-Q hype.</span>
       </div>
     </div>
   </div>
@@ -233,7 +233,7 @@
     <div class="form-row">
       <input type="url" id="cloud-url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1; min-width:220px;" />
       <button class="primary" onclick="saveCloudUrl()">Save URL</button>
-      <button onclick="pushToCloud(true)">Sync Now</button>
+      <button onclick="pushToCloud()">Sync Now</button>
       <button onclick="pullFromCloud()">Load Cloud</button>
       <span class="muted" id="cloud-status">Not configured</span>
     </div>
@@ -241,8 +241,8 @@
   <div class="card">
     <h2>In-Game Changelog</h2>
     <ul style="margin-left:18px; font-size:0.8rem; color:#cbd5e1; margin-bottom:12px;">
-      <li><strong>v0.8.0 (2026-12-27):</strong> Redesigned UI with Ticarium-style dedicated tabs (Map &amp; Market, Retail, Farms, Livestock, Manufacturing, Mining, Research, Upgrades &amp; Board, M&amp;A). Added real-time slow 8–12h sale cycle timers with persistent countdowns (`Date.now()`). Added Virtonomics-style city competition panel showing NPC companies, market share, supply, and remaining demand per hub. Added employee &amp; tech level balancing per unit. Expanded Research Tree to 8 branches. Preserved Hoppean sound-money mechanics.</li>
-      <li><strong>v0.7.0:</strong> Added `hoppean-engine.js` (DCF valuation, Stock Market &amp; M&amp;A, Equity vs Debt fork, 4 executive seats, marketing truth-check, research synergies).</li>
+      <li><strong>v0.8.1 (2026-12-27):</strong> Wired <code>SUPPLY_CHAIN_ENGINE.resolveInputs()</code> and <code>applyProductionAndSpoilage()</code> into <code>collectUnit()</code> so BOM, freight, and spoilage deduct from treasury and populate inventory. Unified <code>techLevels</code> &amp; <code>researchLevels</code> and connected all 8 tech branches to output, labor, and freight. Fixed <code>state.day</code> drift on 10h steps. Subtracts active player supply in City Market Demand. Synced <code>#mkt-input</code> and added status/error handling to Cloud Sync.</li>
+      <li><strong>v0.8.0:</strong> Redesigned UI with Ticarium-style tabs, slow 8–12h real-time sales cycles, and Virtonomics city competition.</li>
     </ul>
     <h2>Live Ledger</h2>
     <div class="log-list" id="event-log"></div>
@@ -275,7 +275,7 @@ function defaultInventory() { const o = {}; for (const id of Object.keys(GOODS_C
 function defaultCommodities() { const o = {}; for (const [id, g] of Object.entries(GOODS_CATALOG)) o[id] = { price: g.basePrice, prev: g.basePrice }; return o; }
 
 const DEFAULT_STATE = () => ({
-  day: 1, cash: 250000, debt: 0, savingsPool: 1.0,
+  day: 1, hoursElapsed: 0, cash: 250000, debt: 0, savingsPool: 1.0,
   founderPct: 100, marketingBudget: 0, unlockedTier: 1, selectedCityId: "dal",
   executives: { coo: false, cfo: false, logistics_head: false, cmo: false },
   stakes: {}, marketDrift: {}, techLevels: {},
@@ -289,43 +289,82 @@ const DEFAULT_STATE = () => ({
       lastProfit: 0
     }
   ],
-  logs: [{ day: 1, type: "system", text: "v0.8.0 loaded. Sales run on slow 8–12h Ticarium-style real-time cycles." }]
+  logs: [{ day: 1, type: "system", text: "v0.8.1 loaded. BOM/freight costs deduct directly from treasury." }]
 });
 
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || DEFAULT_STATE();
 if (!state.techLevels) state.techLevels = {};
+if (!state.researchLevels) state.researchLevels = { sales_speed: 0, bom_yield: 0, quality_moat: 0 };
+if (!state.inventory) state.inventory = defaultInventory();
+if (!state.commodities) state.commodities = defaultCommodities();
+if (typeof state.hoursElapsed !== "number") state.hoursElapsed = 0;
 
 function fmt(n) { return (n < 0 ? "-" : "") + "$" + Math.abs(Math.round(n)).toLocaleString(); }
 function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
-function addLog(type, text) { state.logs.unshift({ day: state.day, type, text }); if (state.logs.length > 80) state.logs.pop(); }
+function addLog(type, text) { state.logs.unshift({ day: Math.floor(state.day), type, text }); if (state.logs.length > 80) state.logs.pop(); }
+
+function getBranchTechMult(sectorId) {
+  const tech = state.techLevels || {};
+  if (["farming", "forestry", "cotton_farm"].includes(sectorId)) return 1 + (tech.agri_genetics || 0) * 0.06;
+  if (["livestock", "ranch_meat"].includes(sectorId)) return 1 + (tech.animal_husbandry || 0) * 0.06;
+  if (["mining", "coal_mine"].includes(sectorId)) return 1 + (tech.mining_drills || 0) * 0.07;
+  if (sectorId === "retail") return 1 + (tech.sales_speed || 0) * 0.04;
+  return 1.0;
+}
 
 function collectUnit(subId) {
   const sub = state.subsidiaries.find(s => s.id === subId);
   if (!sub) return;
   const now = Date.now();
   if (now < (sub.nextReadyAt || 0)) return;
+
   const sec = INDUSTRIES_CATALOG.sectors[sub.sector] || INDUSTRIES_CATALOG.sectors.retail;
+  const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
+  const syn = HOPPEAN_ENGINE.getSynergies(state, RESEARCH_CATALOG);
+  const tech = state.techLevels || {};
+
+  // Wire supply chain, inventory & freight deductions
+  const inputs = SUPPLY_CHAIN_ENGINE.resolveInputs(sub, sec, state, GOODS_CATALOG, RESEARCH_CATALOG);
+  const produced = SUPPLY_CHAIN_ENGINE.applyProductionAndSpoilage(sub, sec, state, GOODS_CATALOG);
+
+  const wageMult = POPULATION_ECONOMY.getEffectiveWage(city, state) * Math.max(0.55, 1 - (tech.automation_eng || 0) * 0.03);
+  const freightTechMult = Math.max(0.45, 1 - (tech.logistics_route || 0) * 0.035);
   const empBonus = 0.7 + Math.min(0.6, (sub.employees || 10) * 0.025);
   const techBonus = 1 + ((sub.techLvl || 1) - 1) * 0.08;
-  const profit = (sec.baseRev * 1.4 - sec.baseCost * 0.9) * empBonus * techBonus * (sub.priceMult || 1.0);
+  const branchMult = getBranchTechMult(sub.sector);
+
+  const grossRev = sec.baseRev * 1.4 * empBonus * techBonus * branchMult * syn.outputMult * (sub.priceMult || 1.0);
+  const laborCost = sec.baseCost * 0.9 * wageMult;
+  const freightCost = inputs.totalFreightCost * syn.freightMult * freightTechMult;
+  const totalCost = laborCost + inputs.totalInputCost + freightCost;
+  const profit = grossRev - totalCost;
+
   sub.lastProfit = profit;
+  sub.quality = RESEARCH_CATALOG.getPlayerQualityPct(state.researchLevels?.quality_moat || 0);
   state.cash += profit;
   sub.nextReadyAt = now + VIRTO_MARKET_ENGINE.getSaleCycleMs(sub);
-  addLog("sale", `${sub.name} completed ${sub.saleHours || 10}h sale cycle: ${fmt(profit)}`);
-  saveState(); renderAll();
+
+  addLog("sale", `${sub.name} (+${Math.round(produced)} out, BOM ${fmt(inputs.totalInputCost + freightCost)}): ${fmt(profit)}`);
+  saveState();
+  renderAll();
 }
 
 function simStepHours(hours) {
   const ms = hours * 3600 * 1000;
-  state.day++;
+  state.hoursElapsed += hours;
+  state.day += hours / 24;
   for (const sub of state.subsidiaries) {
     sub.nextReadyAt = (sub.nextReadyAt || Date.now()) - ms;
     if (Date.now() >= sub.nextReadyAt) collectUnit(sub.id);
   }
-  const execCost = HOPPEAN_ENGINE.getExecutivePayroll(state) * (hours / 24);
-  const intCost = state.debt * (HOPPEAN_ENGINE.getRealRate(state) / 360) * (hours / 24);
-  state.cash -= (execCost + intCost);
-  saveState(); renderAll();
+  const dayFraction = hours / 24;
+  const execCost = HOPPEAN_ENGINE.getExecutivePayroll(state) * dayFraction;
+  const intCost = state.debt * (HOPPEAN_ENGINE.getRealRate(state) / 360) * dayFraction;
+  const mktCost = (state.marketingBudget || 0) * dayFraction;
+  state.cash -= (execCost + intCost + mktCost);
+  if (mktCost > 0) HOPPEAN_ENGINE.applyMarketingAndTruthCheck(state, RESEARCH_CATALOG);
+  saveState();
+  renderAll();
 }
 
 function adjEmp(subId, delta) {
@@ -348,16 +387,18 @@ function buySector(sectorId) {
   const saleHours = 10;
   state.subsidiaries.push({
     id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: sectorId, cityId: city.id,
-    quality: 10, priceMult: 1.0, reputation: 70, supplySource: "internal",
+    quality: RESEARCH_CATALOG.getPlayerQualityPct(state.researchLevels?.quality_moat || 0),
+    priceMult: 1.0, reputation: 70, supplySource: "internal",
     employees: 10, techLvl: 1, saleHours, nextReadyAt: Date.now() + saleHours * 3600 * 1000, lastProfit: 0
   });
   addLog("build", `Built ${city.name} ${sec.label} (${fmt(sec.cost)})`);
   saveState(); renderAll();
 }
-function unlockNextTier(tier, cost, label) {
-  if (state.unlockedTier >= tier || state.cash < cost) return;
-  state.cash -= cost; state.unlockedTier = tier;
-  addLog("unlock", `Unlocked Tier ${tier}: ${label}`);
+function unlockNextTier(tier) {
+  const t = INDUSTRIES_CATALOG.unlockLadder.find(x => x.tier === tier);
+  if (!t || state.unlockedTier >= tier || state.cash < t.unlockCost) return;
+  state.cash -= t.unlockCost; state.unlockedTier = tier;
+  addLog("unlock", `Unlocked Tier ${tier}: ${t.label}`);
   saveState(); renderAll();
 }
 function buyTech(id) {
@@ -366,15 +407,20 @@ function buyTech(id) {
   if (!t || lvl >= t.maxLvl) return;
   const cost = Math.round(t.baseCost * Math.pow(t.growth, lvl));
   if (state.cash < cost) return;
-  state.cash -= cost; state.techLevels[id] = lvl + 1;
-  if (state.researchLevels[id] !== undefined) state.researchLevels[id] = lvl + 1;
+  state.cash -= cost;
+  state.techLevels[id] = lvl + 1;
+  state.researchLevels[id] = lvl + 1;
+  if (id === "quality_moat") {
+    const q = RESEARCH_CATALOG.getPlayerQualityPct(lvl + 1);
+    for (const s of state.subsidiaries) s.quality = q;
+  }
   addLog("R&D", `${t.label} upgraded to Lvl ${lvl + 1}`);
   saveState(); renderAll();
 }
 function toggleExec(id) { state.executives[id] = !state.executives[id]; saveState(); renderAll(); }
-function borrow(a) { state.debt += a; state.cash += a; saveState(); renderAll(); }
-function repay(a) { const p = Math.min(a, state.debt, Math.max(0, state.cash)); state.debt -= p; state.cash -= p; saveState(); renderAll(); }
-function issueEquity(pct, gain) { if (state.founderPct - pct < 20) return; state.founderPct -= pct; state.cash += gain; saveState(); renderAll(); }
+function borrow(a) { state.debt += a; state.cash += a; addLog("debt", `Borrowed ${fmt(a)}`); saveState(); renderAll(); }
+function repay(a) { const p = Math.min(a, state.debt, Math.max(0, state.cash)); state.debt -= p; state.cash -= p; addLog("debt", `Repaid ${fmt(p)}`); saveState(); renderAll(); }
+function issueEquity(pct, gain) { if (state.founderPct - pct < 20) return; state.founderPct -= pct; state.cash += gain; addLog("equity", `Issued ${pct}% eq for ${fmt(gain)}`); saveState(); renderAll(); }
 function setMarketingBudget(v) { state.marketingBudget = Math.max(0, Number(v) || 0); saveState(); renderAll(); }
 function buyShares(ticker, qty) {
   const firm = HOPPEAN_ENGINE.marketFirms.find(f => f.ticker === ticker);
@@ -384,18 +430,42 @@ function buyShares(ticker, qty) {
   const cost = qty * price;
   if (owned >= firm.totalShares || state.cash < cost) return;
   state.cash -= cost; state.stakes[ticker] = Math.min(firm.totalShares, owned + qty);
+  addLog("M&A", `Bought ${qty} shares of ${ticker} (${fmt(cost)})`);
   saveState(); renderAll();
 }
-function resetGame() { if (confirm("Reset to Cycle 1?")) { state = DEFAULT_STATE(); saveState(); renderAll(); } }
+function resetGame() { if (confirm("Reset to Day 1?")) { state = DEFAULT_STATE(); saveState(); renderAll(); } }
 function showTab(name, btn) {
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
   document.getElementById("tab-" + name)?.classList.add("active");
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
   btn?.classList.add("active");
 }
-function saveCloudUrl() { localStorage.setItem(CLOUD_URL_KEY, document.getElementById("cloud-url").value.trim()); }
-async function pushToCloud() { const u = localStorage.getItem(CLOUD_URL_KEY); if (u) await fetch(u, { method: "POST", body: JSON.stringify({ state }) }); }
-async function pullFromCloud() { const u = localStorage.getItem(CLOUD_URL_KEY); if (u) { const d = await (await fetch(u)).json(); if (d?.state) { state = d.state; renderAll(); } } }
+function saveCloudUrl() {
+  const val = document.getElementById("cloud-url").value.trim();
+  localStorage.setItem(CLOUD_URL_KEY, val);
+  document.getElementById("cloud-status").textContent = val ? "URL saved" : "Cleared";
+}
+async function pushToCloud() {
+  const u = localStorage.getItem(CLOUD_URL_KEY);
+  const el = document.getElementById("cloud-status");
+  if (!u) { el.textContent = "Set URL first"; return; }
+  try {
+    el.textContent = "Syncing...";
+    const res = await fetch(u, { method: "POST", body: JSON.stringify({ state }) });
+    el.textContent = res.ok ? `Synced ${new Date().toLocaleTimeString()}` : `HTTP ${res.status}`;
+  } catch (e) { el.textContent = "Sync error"; }
+}
+async function pullFromCloud() {
+  const u = localStorage.getItem(CLOUD_URL_KEY);
+  const el = document.getElementById("cloud-status");
+  if (!u) { el.textContent = "Set URL first"; return; }
+  try {
+    el.textContent = "Loading...";
+    const d = await (await fetch(u)).json();
+    if (d?.state) { state = d.state; saveState(); renderAll(); el.textContent = "Loaded cloud save"; }
+    else el.textContent = "No save found";
+  } catch (e) { el.textContent = "Load error"; }
+}
 
 function renderUnitCards(sectorIds, containerId) {
   const subs = state.subsidiaries.filter(s => sectorIds.includes(s.sector));
@@ -425,18 +495,21 @@ function renderUnitCards(sectorIds, containerId) {
 }
 
 function renderAll() {
-  document.getElementById("kpi-day").textContent = state.day;
+  document.getElementById("kpi-day").textContent = state.day.toFixed(1);
   document.getElementById("kpi-cash").textContent = fmt(state.cash);
   document.getElementById("kpi-val").textContent = fmt(HOPPEAN_ENGINE.getImputedHoldingValuation(state, GOODS_CATALOG));
   document.getElementById("kpi-rate").textContent = (HOPPEAN_ENGINE.getRealRate(state) * 100).toFixed(1) + "%";
   document.getElementById("kpi-eq").textContent = state.founderPct + "%";
+
+  const mktInput = document.getElementById("mkt-input");
+  if (mktInput && document.activeElement !== mktInput) mktInput.value = state.marketingBudget || 0;
 
   document.getElementById("unlock-ladder").innerHTML = INDUSTRIES_CATALOG.unlockLadder.map(t => {
     const unlocked = state.unlockedTier >= t.tier;
     const isNext = t.tier === state.unlockedTier + 1;
     return `<button class="${unlocked ? 'active' : isNext && state.cash >= t.unlockCost ? 'primary' : ''}"
       ${unlocked || !isNext || state.cash < t.unlockCost ? 'disabled' : ''}
-      onclick="unlockNextTier(${t.tier}, ${t.unlockCost}, '${t.label}')">
+      onclick="unlockNextTier(${t.tier})">
       T${t.tier}: ${t.label} ${unlocked ? '✓' : '(' + fmt(t.unlockCost) + ')'}
     </button>`;
   }).join("");
@@ -458,9 +531,9 @@ function renderAll() {
   }
 
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
-  const mkt = VIRTO_MARKET_ENGINE.getCityMarketBreakdown(city, state);
+  const mkt = VIRTO_MARKET_ENGINE.getCityMarketBreakdown(city, state, INDUSTRIES_CATALOG);
   document.getElementById("city-market-panel").innerHTML = `
-    <div style="margin-bottom:8px;"><strong>${city.name}</strong> • Total Demand: <strong>${mkt.totalDemand.toLocaleString()}</strong> • NPC Supply: <strong>${mkt.npcSupply.toLocaleString()}</strong> • Unmet: <strong class="pos">${mkt.remainingDemand.toLocaleString()}</strong></div>
+    <div style="margin-bottom:8px;"><strong>${city.name}</strong> • Demand: <strong>${mkt.totalDemand.toLocaleString()}</strong> • NPC: <strong>${mkt.npcSupply.toLocaleString()}</strong> • You: <strong>${mkt.playerSupply.toLocaleString()}</strong> • Unmet: <strong class="pos">${mkt.remainingDemand.toLocaleString()}</strong></div>
     <table>
       <thead><tr><th>NPC Competitor</th><th>Sector</th><th>Share</th><th>Supply</th><th>Price</th><th>Q</th></tr></thead>
       <tbody>${mkt.npcs.map(n => `<tr><td>${n.name}</td><td>${n.sector}</td><td>${Math.round(n.share*100)}%</td><td>${n.supply.toLocaleString()}</td><td>${n.priceMult.toFixed(2)}x</td><td>${n.quality}%</td></tr>`).join("")}</tbody>

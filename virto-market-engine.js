@@ -45,23 +45,28 @@ const VIRTO_MARKET_ENGINE = {
 
   // Expansive Virtonomics-inspired Research Tree (multi-tier, cross-sector)
   techTree: {
-    sales_speed:     { label: "Sales Velocity",       branch: "Retail",        baseCost: 25000, growth: 1.55, maxLvl: 20, desc: "Shortens retail clearing friction & lifts local turnover." },
-    quality_moat:    { label: "Quality & Process Q",  branch: "Retail",        baseCost: 40000, growth: 1.65, maxLvl: 20, desc: "Pushes output quality above the 10% NPC baseline." },
-    bom_yield:       { label: "BOM Yield",            branch: "Manufacturing", baseCost: 35000, growth: 1.60, maxLvl: 15, desc: "Reduces raw/intermediate input waste per batch." },
-    agri_genetics:   { label: "Seed & Crop Genetics", branch: "Farming",       baseCost: 30000, growth: 1.55, maxLvl: 15, desc: "+6% farm output per level (grain, timber, cotton)." },
-    animal_husbandry:{ label: "Animal Husbandry",     branch: "Livestock",     baseCost: 35000, growth: 1.58, maxLvl: 15, desc: "+6% dairy/meat yield & -4% feed demand per level." },
-    mining_drills:   { label: "Extraction Drills",    branch: "Mining",        baseCost: 45000, growth: 1.62, maxLvl: 15, desc: "+7% ore/coal extraction efficiency per level." },
-    automation_eng:  { label: "Factory Automation",   branch: "Manufacturing", baseCost: 50000, growth: 1.65, maxLvl: 15, desc: "Reduces labor cost per unit produced by 3% per level." },
-    logistics_route: { label: "Route Optimization",   branch: "Logistics",     baseCost: 38000, growth: 1.58, maxLvl: 15, desc: "-3.5% inter-city freight mass cost per level." }
+    sales_speed:      { label: "Sales Velocity",       branch: "Retail",        baseCost: 25000, growth: 1.55, maxLvl: 20, desc: "+4% retail turnover & revenue per level." },
+    quality_moat:     { label: "Quality & Process Q",  branch: "Retail",        baseCost: 40000, growth: 1.65, maxLvl: 20, desc: "Pushes output quality above the 10% NPC baseline." },
+    bom_yield:        { label: "BOM Yield",            branch: "Manufacturing", baseCost: 35000, growth: 1.60, maxLvl: 15, desc: "Reduces raw/intermediate input waste per batch." },
+    agri_genetics:    { label: "Seed & Crop Genetics", branch: "Farming",       baseCost: 30000, growth: 1.55, maxLvl: 15, desc: "+6% farm output per level (grain, timber, cotton)." },
+    animal_husbandry: { label: "Animal Husbandry",     branch: "Livestock",     baseCost: 35000, growth: 1.58, maxLvl: 15, desc: "+6% dairy/meat yield per level." },
+    mining_drills:    { label: "Extraction Drills",    branch: "Mining",        baseCost: 45000, growth: 1.62, maxLvl: 15, desc: "+7% ore/coal extraction efficiency per level." },
+    automation_eng:   { label: "Factory Automation",   branch: "Manufacturing", baseCost: 50000, growth: 1.65, maxLvl: 15, desc: "Reduces labor cost per unit produced by 3% per level." },
+    logistics_route:  { label: "Route Optimization",   branch: "Logistics",     baseCost: 38000, growth: 1.58, maxLvl: 15, desc: "-3.5% inter-city freight mass cost per level." }
   },
 
-  getCityMarketBreakdown(city, state) {
+  getCityMarketBreakdown(city, state, industriesCatalog) {
     const npcs = this.npcCompetitorsByCity[city.id] || [];
-    const totalDemand = Math.round(city.demandBase * city.wealth * (1 + (state.subsidiaries.filter(s => s.cityId === city.id).length) * 0.04));
-    const npcSupply = npcs.reduce((a, n) => a + n.supply, 0);
     const playerSubs = (state.subsidiaries || []).filter(s => s.cityId === city.id);
-    const remainingDemand = Math.max(0, totalDemand - npcSupply);
-    return { city, totalDemand, npcSupply, remainingDemand, npcs, playerSubs };
+    const totalDemand = Math.round(city.demandBase * city.wealth * (1 + playerSubs.length * 0.04));
+    const npcSupply = npcs.reduce((a, n) => a + n.supply, 0);
+    const playerSupply = playerSubs.reduce((sum, s) => {
+      const sec = industriesCatalog?.sectors?.[s.sector];
+      const baseOut = sec ? sec.dailyOutput : 180;
+      return sum + Math.round(baseOut * (0.7 + Math.min(0.6, (s.employees || 10) * 0.025)));
+    }, 0);
+    const remainingDemand = Math.max(0, totalDemand - npcSupply - playerSupply);
+    return { city, totalDemand, npcSupply, playerSupply, remainingDemand, npcs, playerSubs };
   },
 
   getSaleCycleMs(sub) {
