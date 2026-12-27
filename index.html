@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.11.0</title>
+  <title>Sovereign Holding — v0.11.1</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -69,7 +69,7 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.11.0 • Top Component Bar + My Company Hub + Per-SKU Valuation &amp; % Sell</span>
+    <span>v0.11.1 • Top Component Bar + My Company Hub + Per-SKU Valuation &amp; % Sell</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1.0</strong></div>
@@ -196,7 +196,7 @@ const RETAIL_SKUS = {
   retail_luxury:      ["jewelry"]
 };
 
-const STORAGE_KEY = "sovereign_holding_v011";
+const STORAGE_KEY = "sovereign_holding_v011_1";
 const SLOT_PREFIX = "sovereign_holding_slot_";
 let activeComponent = "retail";
 
@@ -215,7 +215,7 @@ function makeDefaultState() {
     subsidiaries: [
       { id: "sub-1", name: "Dallas Grocery Store", sector: "retail_grocery", cityId: "dal", priceMult: 1.0, pendingItems: 0, lastProfit: 0 }
     ],
-    logs: [{ day: 1, type: "system", text: "v0.11.0 initialized with Top Component Bar, My Company hub & Per-SKU Valuation." }]
+    logs: [{ day: 1, type: "system", text: "v0.11.1 initialized with Top Component Bar, My Company hub & Per-SKU Valuation." }]
   };
 }
 
@@ -339,7 +339,7 @@ function liveTick() {
 }
 function simStepMinutes(m) { settleMinutes(m); state.lastTickMs = Date.now(); save(); renderAll(); }
 function resetGame() {
-  if (!confirm("Reset v0.11.0 to Day 1?")) return;
+  if (!confirm("Reset v0.11.1 to Day 1?")) return;
   state = makeDefaultState(); save(); renderAll(); setSaveStatus("Reset to Day 1.");
 }
 function unlockTier(tier) {
@@ -601,7 +601,7 @@ function renderAll() {
 }
 
 setInterval(liveTick, 2000);
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=0.11.1").catch(() => {}));
 liveTick();
 </script>
 </body>

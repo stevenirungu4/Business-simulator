@@ -1,4 +1,4 @@
-const CACHE_NAME = "sovereign-holding-v0.11.0";
+const CACHE_NAME = "sovereign-holding-v0.11.1";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,7 +11,9 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+  );
   self.skipWaiting();
 });
 
@@ -26,15 +28,30 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.url.includes("script.google.com")) return;
+  const req = event.request;
+  const isHtmlOrScript =
+    req.mode === "navigate" ||
+    req.destination === "document" ||
+    req.destination === "script" ||
+    req.url.endsWith(".html") ||
+    req.url.endsWith(".js");
+
+  if (isHtmlOrScript) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (req.method === "GET" && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match("./index.html")))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).then((res) => {
-        if (event.request.method === "GET" && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-        }
-        return res;
-      }).catch(() => caches.match("./index.html"));
-    })
+    caches.match(req).then((cached) => cached || fetch(req))
   );
 });
