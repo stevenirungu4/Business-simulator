@@ -231,7 +231,7 @@ function makeDefaultState() {
     id: "sub-1", name: "Dallas Grocery Store", sector: "retail_grocery",
     cityId: "dal", priceMult: 1.0, pendingItems: 0, lastProfit: 0
   };
-  if (typeof STAFF_ENGINE !== "undefined") STAFF_ENGINE.ensureSubsidiaryStaff(starterSub);
+  if (typeof STAFF_ENGINE !== "undefined") STAFF_ENGINE.ensureSubsidiaryStaff(starterSub, "retail");
   return {
     version: "0.12.2",
     day: 1, lastTickMs: Date.now(), cash: 250000, unlockedTier: 1,
@@ -264,7 +264,10 @@ function normalizeState(raw) {
   s.marketPressure = { ...(raw.marketPressure || {}) };
   s.subsidiaries = Array.isArray(raw.subsidiaries) && raw.subsidiaries.length ? raw.subsidiaries : base.subsidiaries;
   if (typeof STAFF_ENGINE !== "undefined") {
-    for (const sub of s.subsidiaries) STAFF_ENGINE.ensureSubsidiaryStaff(sub);
+    for (const sub of s.subsidiaries) {
+      const cat = INDUSTRIES_CATALOG.sectors[sub.sector]?.category || "retail";
+      STAFF_ENGINE.ensureSubsidiaryStaff(sub, cat);
+    }
   }
   s.logs = Array.isArray(raw.logs) ? raw.logs.slice(0, 80) : base.logs;
   LAB_RD_ENGINE.ensureState(s);
@@ -303,10 +306,10 @@ function setWarehouseCity(cityId) {
 function adjustSubHeadcount(subId, delta) {
   const sub = state.subsidiaries.find(s => s.id === subId);
   if (!sub || typeof STAFF_ENGINE === "undefined") return;
-  STAFF_ENGINE.ensureSubsidiaryStaff(sub);
-  const next = Math.max(0, (sub.staff.headcount || 0) + delta);
-  const diff = next - (sub.staff.headcount || 0);
-  sub.staff.headcount = next;
+  const cat = INDUSTRIES_CATALOG.sectors[sub.sector]?.category || "retail";
+  const prev = STAFF_ENGINE.ensureSubsidiaryStaff(sub, cat).headcount;
+  const next = STAFF_ENGINE.adjustHeadcount(sub, delta, cat);
+  const diff = next - prev;
   addLog("HR", `${sub.name}: headcount ${diff >= 0 ? "+" : ""}${diff} (now ${next})`);
   save();
   renderAll();
@@ -315,12 +318,12 @@ function adjustSubHeadcount(subId, delta) {
 function cycleSubWage(subId) {
   const sub = state.subsidiaries.find(s => s.id === subId);
   if (!sub || typeof STAFF_ENGINE === "undefined") return;
-  STAFF_ENGINE.ensureSubsidiaryStaff(sub);
+  const cat = INDUSTRIES_CATALOG.sectors[sub.sector]?.category || "retail";
+  const cur = STAFF_ENGINE.ensureSubsidiaryStaff(sub, cat).wageMult;
   const tiers = [0.85, 1.0, 1.15, 1.3];
-  const cur = Number(sub.staff.wageMult || 1.0);
   const idx = tiers.findIndex(t => Math.abs(t - cur) < 0.01);
-  sub.staff.wageMult = tiers[(idx + 1) % tiers.length];
-  addLog("HR", `${sub.name}: wage multiplier set to ${sub.staff.wageMult.toFixed(2)}x`);
+  const nextMult = STAFF_ENGINE.setWageMult(sub, tiers[(idx + 1) % tiers.length], cat);
+  addLog("HR", `${sub.name}: wage multiplier set to ${nextMult.toFixed(2)}x`);
   save();
   renderAll();
 }
@@ -328,13 +331,12 @@ function cycleSubWage(subId) {
 function trainSubStaff(subId) {
   const sub = state.subsidiaries.find(s => s.id === subId);
   if (!sub || typeof STAFF_ENGINE === "undefined") return;
-  STAFF_ENGINE.ensureSubsidiaryStaff(sub);
-  const cost = Math.max(500, Math.round((sub.staff.headcount || 1) * 250));
+  const cat = INDUSTRIES_CATALOG.sectors[sub.sector]?.category || "retail";
+  const cost = STAFF_ENGINE.getTrainingCost(sub, cat);
   if (state.cash < cost) return alert(`Need ${fmt(cost)} to train ${sub.name} staff.`);
   state.cash -= cost;
-  sub.staff.qualification = Math.min(100, Number(sub.staff.qualification || 50) + 5);
-  sub.staff.morale = Math.min(100, Number(sub.staff.morale || 75) + 4);
-  addLog("HR", `Trained ${sub.name} staff (${fmt(cost)}) → Qual ${sub.staff.qualification.toFixed(1)}%`);
+  const newQual = STAFF_ENGINE.trainStaff(sub, cat, 6);
+  addLog("HR", `Trained ${sub.name} staff (${fmt(cost)}) → Qual ${newQual.toFixed(1)}%`);
   save();
   renderAll();
 }
@@ -343,7 +345,6 @@ function settleMinutes(minutes) {
   if (minutes <= 0) return;
   const dtDays = minutes / 1440;
 
-  // 1. Tick Dual R&D Lab project
   const finished = LAB_RD_ENGINE.tickMinutes(state, minutes);
   if (finished) {
     addLog("R&D", finished.kind === "factory"
@@ -351,7 +352,6 @@ function settleMinutes(minutes) {
       : `Goods Q R&D completed: ${RECIPES_CATALOG[finished.targetId]?.label || finished.targetId} Lvl ${finished.targetLvl}`);
   }
 
-  // 2. Canonical modifiers (reconciles synergies + marketing + LAB_RD shared services once)
   const mods = typeof HOPPEAN_ENGINE !== "undefined"
     ? HOPPEAN_ENGINE.getCanonicalModifiers(state, LAB_RD_ENGINE)
     : { outputMult: 1.0, spoilageMult: 1.0, freightMult: 1.0, retailMarginBonus: 0, dailySharedFee: 0, marketingBudget: 0 };
@@ -425,7 +425,6 @@ function settleMinutes(minutes) {
     }
   }
 
-  // 3. Staff & HR summary + morale tick
   let staffPayroll = 0;
   if (typeof STAFF_ENGINE !== "undefined") {
     const staffSummary = STAFF_ENGINE.getCompanySummary(state.subsidiaries, INDUSTRIES_CATALOG.sectors, CITIES);
@@ -435,7 +434,6 @@ function settleMinutes(minutes) {
     }
   }
 
-  // 4. Overhead: Executive payroll, marketing budget, shared services fee, and staff payroll
   const execPayroll = typeof HOPPEAN_ENGINE !== "undefined" ? HOPPEAN_ENGINE.getExecutivePayroll(state) : 0;
   const fixedDrag = (execPayroll + (mods.marketingBudget || 0) + (mods.dailySharedFee || 0) + staffPayroll) * dtDays;
   const netCash = totalNet - fixedDrag;
@@ -444,7 +442,6 @@ function settleMinutes(minutes) {
   state.cash = Math.max(-500000, state.cash + netCash);
   state.day += dtDays;
 
-  // 5. Day-based receivership check (14 negative-cash days; 3 positive days to exit)
   if (typeof HOPPEAN_ENGINE !== "undefined") {
     HOPPEAN_ENGINE.getDayBasedBankruptcyState(state, netCash / Math.max(0.0001, dtDays), dtDays);
   }
@@ -474,7 +471,7 @@ function buySector(id) {
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
   state.cash -= sec.cost;
   const newSub = { id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: id, cityId: city.id, priceMult: 1.0, pendingItems: 0, lastProfit: 0 };
-  if (typeof STAFF_ENGINE !== "undefined") STAFF_ENGINE.ensureSubsidiaryStaff(newSub);
+  if (typeof STAFF_ENGINE !== "undefined") STAFF_ENGINE.ensureSubsidiaryStaff(newSub, sec.category || "retail");
   state.subsidiaries.push(newSub);
   addLog("build", `Built ${city.name} ${sec.label} (${fmt(sec.cost)})`); save(); renderAll();
 }
@@ -721,7 +718,6 @@ function renderMyCompany() {
     </tr>`;
   }).join("");
 
-  // Staff & HR roster
   const rosterEl = document.getElementById("staff-roster-table");
   if (rosterEl && typeof STAFF_ENGINE !== "undefined") {
     const summary = STAFF_ENGINE.getCompanySummary(state.subsidiaries, INDUSTRIES_CATALOG.sectors, CITIES);
@@ -737,27 +733,24 @@ function renderMyCompany() {
         : "Airline Readiness: Standby (0 aviation units)";
     }
     rosterEl.innerHTML = state.subsidiaries.map(sub => {
-      STAFF_ENGINE.ensureSubsidiaryStaff(sub);
       const sec = INDUSTRIES_CATALOG.sectors[sub.sector] || {};
+      const cat = sec.category || "retail";
       const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
-      const req = typeof STAFF_ENGINE.getRequiredHeadcount === "function" ? STAFF_ENGINE.getRequiredHeadcount(sec) : (sub.staff.required || 10);
-      const dailyPay = typeof STAFF_ENGINE.getSubDailyPayroll === "function" ? STAFF_ENGINE.getSubDailyPayroll(sub, sec, city) : 0;
-      const qual = Number(sub.staff.qualification || 50).toFixed(1);
-      const morale = Math.round(sub.staff.morale || 75);
-      const trainCost = Math.max(500, Math.round((sub.staff.headcount || 1) * 250));
+      const m = STAFF_ENGINE.getSubStaffMetrics(sub, cat, city.wealth || 1.0);
+      const trainCost = STAFF_ENGINE.getTrainingCost(sub, cat);
       return `<tr>
         <td><strong>${sub.name}</strong></td>
-        <td class="muted">${sec.category || sub.sector}</td>
-        <td>${sub.staff.headcount || 0} / ${req}</td>
-        <td>${Number(sub.staff.wageMult || 1.0).toFixed(2)}x</td>
-        <td>${qual}% / ${morale}%</td>
-        <td>${fmt(dailyPay)}/d</td>
+        <td class="muted">${cat}</td>
+        <td>${m.headcount} / ${m.requiredHeadcount}</td>
+        <td>${m.wageMult.toFixed(2)}x</td>
+        <td>${m.qualification.toFixed(1)}% / ${Math.round(m.morale)}%</td>
+        <td>${fmt(m.dailyPayroll)}/d</td>
         <td>
           <div class="form-row">
             <button onclick="adjustSubHeadcount('${sub.id}', -2)">-2</button>
             <button onclick="adjustSubHeadcount('${sub.id}', 2)">+2</button>
             <button onclick="cycleSubWage('${sub.id}')">Pay</button>
-            <button ${state.cash < trainCost ? "disabled" : ""} onclick="trainSubStaff('${sub.id}')">Train</button>
+            <button ${state.cash < trainCost ? "disabled" : ""} onclick="trainSubStaff('${sub.id}')">Train (${fmt(trainCost)})</button>
           </div>
         </td>
       </tr>`;
