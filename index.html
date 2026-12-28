@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sovereign Holding — v0.12.1</title>
+  <title>Sovereign Holding — v0.12.2</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f1419" />
   <style>
@@ -69,7 +69,7 @@
 <header>
   <div class="brand">
     <h1>Sovereign Holding</h1>
-    <span>v0.12.1 • Unified Hoppean + Dual R&amp;D + Global Tracks + Population Economy + Per-SKU Valuation</span>
+    <span>v0.12.2 • Unified Hoppean + Dual R&amp;D + Staff &amp; HR + Population Economy + Per-SKU Valuation</span>
   </div>
   <div class="kpis">
     <div class="kpi"><label>Day</label><strong id="kpi-day">1.0</strong></div>
@@ -130,6 +130,24 @@
     </table>
   </div>
 
+  <div class="card" style="margin-bottom:12px; background:var(--panel-alt);">
+    <h2>Staff &amp; HR <span class="badge muted" id="airline-readiness-badge">Airline Readiness: Standby (0 aviation units)</span></h2>
+    <div class="kpis" style="margin-bottom:10px;">
+      <div class="kpi"><label>Headcount</label><strong id="hr-headcount">0</strong></div>
+      <div class="kpi"><label>Daily Payroll</label><strong id="hr-payroll">$0/d</strong></div>
+      <div class="kpi"><label>Avg Qualification</label><strong id="hr-qual">0.0%</strong></div>
+      <div class="kpi"><label>Avg Morale</label><strong id="hr-morale">0%</strong></div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Unit</th><th>Category</th><th>Staff / Req</th><th>Wage Mult</th><th>Qual / Morale</th><th>Payroll/d</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="staff-roster-table"></tbody>
+    </table>
+  </div>
+
   <div class="card" style="margin-bottom:0; background:var(--panel-alt);">
     <h2>Laboratory (Completed, Active &amp; Bonuses)</h2>
     <div id="co-lab-summary" style="margin-bottom:8px;"></div>
@@ -144,6 +162,7 @@
 <script src="./virto-market-engine.js"></script>
 <script src="./hoppean-engine.js"></script>
 <script src="./population-economy.js"></script>
+<script src="./staff-engine.js"></script>
 <script>
 const US_MAP_SVG = `
 <svg class="us-map" viewBox="0 0 960 560" aria-label="United States Map">
@@ -199,7 +218,7 @@ const RETAIL_SKUS = {
   retail_luxury:      ["jewelry"]
 };
 
-const STORAGE_KEY = "sovereign_holding_v012_1";
+const STORAGE_KEY = "sovereign_holding_v012_2";
 const SLOT_PREFIX = "sovereign_holding_slot_";
 let activeComponent = "retail";
 
@@ -208,8 +227,13 @@ function makeDefaultState() {
   for (const [id, r] of Object.entries(RECIPES_CATALOG)) {
     inv[id] = 0; invQ[id] = r.npcQ || 10; comm[id] = { price: r.basePrice, prev: r.basePrice }; skuVal[id] = 0;
   }
+  const starterSub = {
+    id: "sub-1", name: "Dallas Grocery Store", sector: "retail_grocery",
+    cityId: "dal", priceMult: 1.0, pendingItems: 0, lastProfit: 0
+  };
+  if (typeof STAFF_ENGINE !== "undefined") STAFF_ENGINE.ensureSubsidiaryStaff(starterSub);
   return {
-    version: "0.12.0",
+    version: "0.12.2",
     day: 1, lastTickMs: Date.now(), cash: 250000, unlockedTier: 1,
     selectedCityId: "dal", warehouseCityId: "dal",
     marketingBudget: 0, equityPct: 100, savingsPool: 1.0,
@@ -218,10 +242,8 @@ function makeDefaultState() {
     inventory: inv, inventoryQuality: invQ, skuValuation: skuVal,
     commodities: comm, marketPressure: {},
     lab: LAB_RD_ENGINE.defaultLabState(),
-    subsidiaries: [
-      { id: "sub-1", name: "Dallas Grocery Store", sector: "retail_grocery", cityId: "dal", priceMult: 1.0, pendingItems: 0, lastProfit: 0 }
-    ],
-    logs: [{ day: 1, type: "system", text: "v0.12.0 initialized: unified Hoppean engine, Population Economy demand cap, Dual R&D, and Per-SKU Valuation." }]
+    subsidiaries: [starterSub],
+    logs: [{ day: 1, type: "system", text: "v0.12.2 initialized: Staff & HR roster, unified Hoppean engine, Population Economy demand cap, Dual R&D, Global Tracks, and Per-SKU Valuation." }]
   };
 }
 
@@ -229,7 +251,7 @@ function normalizeState(raw) {
   const base = makeDefaultState();
   if (!raw || typeof raw !== "object") return base;
   const s = { ...base, ...raw };
-  s.version = "0.12.1";
+  s.version = "0.12.2";
   s.cash = Number.isFinite(Number(s.cash)) ? Number(s.cash) : 250000;
   s.day = Number.isFinite(Number(s.day)) ? Number(s.day) : 1;
   s.unlockedTier = Math.max(1, Math.min(5, Number(s.unlockedTier) || 1));
@@ -241,6 +263,9 @@ function normalizeState(raw) {
   s.commodities = { ...base.commodities, ...(raw.commodities || {}) };
   s.marketPressure = { ...(raw.marketPressure || {}) };
   s.subsidiaries = Array.isArray(raw.subsidiaries) && raw.subsidiaries.length ? raw.subsidiaries : base.subsidiaries;
+  if (typeof STAFF_ENGINE !== "undefined") {
+    for (const sub of s.subsidiaries) STAFF_ENGINE.ensureSubsidiaryStaff(sub);
+  }
   s.logs = Array.isArray(raw.logs) ? raw.logs.slice(0, 80) : base.logs;
   LAB_RD_ENGINE.ensureState(s);
   return s;
@@ -248,6 +273,7 @@ function normalizeState(raw) {
 
 let state = normalizeState(JSON.parse(
   localStorage.getItem(STORAGE_KEY) ||
+  localStorage.getItem("sovereign_holding_v012_1") ||
   localStorage.getItem("sovereign_holding_v012_0") ||
   localStorage.getItem("sovereign_holding_v011_1") ||
   localStorage.getItem("sovereign_holding_v010") ||
@@ -270,6 +296,45 @@ function showComponent(comp, btn) {
 
 function setWarehouseCity(cityId) {
   state.warehouseCityId = cityId;
+  save();
+  renderAll();
+}
+
+function adjustSubHeadcount(subId, delta) {
+  const sub = state.subsidiaries.find(s => s.id === subId);
+  if (!sub || typeof STAFF_ENGINE === "undefined") return;
+  STAFF_ENGINE.ensureSubsidiaryStaff(sub);
+  const next = Math.max(0, (sub.staff.headcount || 0) + delta);
+  const diff = next - (sub.staff.headcount || 0);
+  sub.staff.headcount = next;
+  addLog("HR", `${sub.name}: headcount ${diff >= 0 ? "+" : ""}${diff} (now ${next})`);
+  save();
+  renderAll();
+}
+
+function cycleSubWage(subId) {
+  const sub = state.subsidiaries.find(s => s.id === subId);
+  if (!sub || typeof STAFF_ENGINE === "undefined") return;
+  STAFF_ENGINE.ensureSubsidiaryStaff(sub);
+  const tiers = [0.85, 1.0, 1.15, 1.3];
+  const cur = Number(sub.staff.wageMult || 1.0);
+  const idx = tiers.findIndex(t => Math.abs(t - cur) < 0.01);
+  sub.staff.wageMult = tiers[(idx + 1) % tiers.length];
+  addLog("HR", `${sub.name}: wage multiplier set to ${sub.staff.wageMult.toFixed(2)}x`);
+  save();
+  renderAll();
+}
+
+function trainSubStaff(subId) {
+  const sub = state.subsidiaries.find(s => s.id === subId);
+  if (!sub || typeof STAFF_ENGINE === "undefined") return;
+  STAFF_ENGINE.ensureSubsidiaryStaff(sub);
+  const cost = Math.max(500, Math.round((sub.staff.headcount || 1) * 250));
+  if (state.cash < cost) return alert(`Need ${fmt(cost)} to train ${sub.name} staff.`);
+  state.cash -= cost;
+  sub.staff.qualification = Math.min(100, Number(sub.staff.qualification || 50) + 5);
+  sub.staff.morale = Math.min(100, Number(sub.staff.morale || 75) + 4);
+  addLog("HR", `Trained ${sub.name} staff (${fmt(cost)}) → Qual ${sub.staff.qualification.toFixed(1)}%`);
   save();
   renderAll();
 }
@@ -360,16 +425,26 @@ function settleMinutes(minutes) {
     }
   }
 
-  // 3. Overhead: Executive payroll, marketing budget, and shared services fee
+  // 3. Staff & HR summary + morale tick
+  let staffPayroll = 0;
+  if (typeof STAFF_ENGINE !== "undefined") {
+    const staffSummary = STAFF_ENGINE.getCompanySummary(state.subsidiaries, INDUSTRIES_CATALOG.sectors, CITIES);
+    staffPayroll = staffSummary.totalDailyPayroll || 0;
+    if (typeof STAFF_ENGINE.tickStaffMorale === "function") {
+      STAFF_ENGINE.tickStaffMorale(state.subsidiaries, INDUSTRIES_CATALOG.sectors, CITIES, dtDays);
+    }
+  }
+
+  // 4. Overhead: Executive payroll, marketing budget, shared services fee, and staff payroll
   const execPayroll = typeof HOPPEAN_ENGINE !== "undefined" ? HOPPEAN_ENGINE.getExecutivePayroll(state) : 0;
-  const fixedDrag = (execPayroll + (mods.marketingBudget || 0) + (mods.dailySharedFee || 0)) * dtDays;
+  const fixedDrag = (execPayroll + (mods.marketingBudget || 0) + (mods.dailySharedFee || 0) + staffPayroll) * dtDays;
   const netCash = totalNet - fixedDrag;
 
   SUPPLY_CHAIN_ENGINE.tickDynamicMarkets(state, RECIPES_CATALOG);
   state.cash = Math.max(-500000, state.cash + netCash);
   state.day += dtDays;
 
-  // 4. Day-based receivership check (14 negative-cash days; 3 positive days to exit)
+  // 5. Day-based receivership check (14 negative-cash days; 3 positive days to exit)
   if (typeof HOPPEAN_ENGINE !== "undefined") {
     HOPPEAN_ENGINE.getDayBasedBankruptcyState(state, netCash / Math.max(0.0001, dtDays), dtDays);
   }
@@ -384,7 +459,7 @@ function liveTick() {
 }
 function simStepMinutes(m) { settleMinutes(m); state.lastTickMs = Date.now(); save(); renderAll(); }
 function resetGame() {
-  if (!confirm("Reset v0.12.1 to Day 1?")) return;
+  if (!confirm("Reset v0.12.2 to Day 1?")) return;
   state = makeDefaultState(); save(); renderAll(); setSaveStatus("Reset to Day 1.");
 }
 function unlockTier(tier) {
@@ -398,7 +473,9 @@ function buySector(id) {
   if (!sec || sec.unlockTier > state.unlockedTier || state.cash < sec.cost) return;
   const city = CITIES.find(c => c.id === state.selectedCityId) || CITIES[0];
   state.cash -= sec.cost;
-  state.subsidiaries.push({ id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: id, cityId: city.id, priceMult: 1.0, pendingItems: 0, lastProfit: 0 });
+  const newSub = { id: "sub-" + Date.now(), name: `${city.name} ${sec.label}`, sector: id, cityId: city.id, priceMult: 1.0, pendingItems: 0, lastProfit: 0 };
+  if (typeof STAFF_ENGINE !== "undefined") STAFF_ENGINE.ensureSubsidiaryStaff(newSub);
+  state.subsidiaries.push(newSub);
   addLog("build", `Built ${city.name} ${sec.label} (${fmt(sec.cost)})`); save(); renderAll();
 }
 function startLab(kind, targetId) {
@@ -644,6 +721,49 @@ function renderMyCompany() {
     </tr>`;
   }).join("");
 
+  // Staff & HR roster
+  const rosterEl = document.getElementById("staff-roster-table");
+  if (rosterEl && typeof STAFF_ENGINE !== "undefined") {
+    const summary = STAFF_ENGINE.getCompanySummary(state.subsidiaries, INDUSTRIES_CATALOG.sectors, CITIES);
+    document.getElementById("hr-headcount").textContent = String(summary.totalHeadcount || 0);
+    document.getElementById("hr-payroll").textContent = `${fmt(summary.totalDailyPayroll || 0)}/d`;
+    document.getElementById("hr-qual").textContent = `${(summary.avgQualification || 0).toFixed(1)}%`;
+    document.getElementById("hr-morale").textContent = `${Math.round(summary.avgMorale || 0)}%`;
+    const aviationUnits = state.subsidiaries.filter(s => (INDUSTRIES_CATALOG.sectors[s.sector]?.category === "aviation" || s.sector === "aviation")).length;
+    const badgeEl = document.getElementById("airline-readiness-badge");
+    if (badgeEl) {
+      badgeEl.textContent = aviationUnits > 0
+        ? `Airline Readiness: Active (${aviationUnits} aviation unit${aviationUnits === 1 ? "" : "s"})`
+        : "Airline Readiness: Standby (0 aviation units)";
+    }
+    rosterEl.innerHTML = state.subsidiaries.map(sub => {
+      STAFF_ENGINE.ensureSubsidiaryStaff(sub);
+      const sec = INDUSTRIES_CATALOG.sectors[sub.sector] || {};
+      const city = CITIES.find(c => c.id === sub.cityId) || CITIES[0];
+      const req = typeof STAFF_ENGINE.getRequiredHeadcount === "function" ? STAFF_ENGINE.getRequiredHeadcount(sec) : (sub.staff.required || 10);
+      const dailyPay = typeof STAFF_ENGINE.getSubDailyPayroll === "function" ? STAFF_ENGINE.getSubDailyPayroll(sub, sec, city) : 0;
+      const qual = Number(sub.staff.qualification || 50).toFixed(1);
+      const morale = Math.round(sub.staff.morale || 75);
+      const trainCost = Math.max(500, Math.round((sub.staff.headcount || 1) * 250));
+      return `<tr>
+        <td><strong>${sub.name}</strong></td>
+        <td class="muted">${sec.category || sub.sector}</td>
+        <td>${sub.staff.headcount || 0} / ${req}</td>
+        <td>${Number(sub.staff.wageMult || 1.0).toFixed(2)}x</td>
+        <td>${qual}% / ${morale}%</td>
+        <td>${fmt(dailyPay)}/d</td>
+        <td>
+          <div class="form-row">
+            <button onclick="adjustSubHeadcount('${sub.id}', -2)">-2</button>
+            <button onclick="adjustSubHeadcount('${sub.id}', 2)">+2</button>
+            <button onclick="cycleSubWage('${sub.id}')">Pay</button>
+            <button ${state.cash < trainCost ? "disabled" : ""} onclick="trainSubStaff('${sub.id}')">Train</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join("");
+  }
+
   const p = state.lab.activeProject;
   const shared = LAB_RD_ENGINE.getSharedServicesSummary(state);
   const completedFactory = Object.entries(state.lab.factoryTech || {}).filter(([, v]) => v > 0).map(([k, v]) => `<span class="pill">Factory ${k} T${v}</span>`);
@@ -656,12 +776,29 @@ function renderMyCompany() {
 }
 
 function renderAll() {
+  const mods = typeof HOPPEAN_ENGINE !== "undefined"
+    ? HOPPEAN_ENGINE.getCanonicalModifiers(state, LAB_RD_ENGINE)
+    : { outputMult: 1.0 };
+  const salesSpeedMult = typeof LAB_RD_ENGINE !== "undefined" && LAB_RD_ENGINE.getSalesSpeedMult
+    ? LAB_RD_ENGINE.getSalesSpeedMult(state)
+    : 1.0;
   const shared = LAB_RD_ENGINE.getSharedServicesSummary(state);
   let ipm = 0;
   for (const s of state.subsidiaries) {
     if (INDUSTRIES_CATALOG.sectors[s.sector]?.category === "retail") {
       const c = CITIES.find(x => x.id === s.cityId) || CITIES[0];
-      for (const g of (RETAIL_SKUS[s.sector] || [])) ipm += VIRTO_MARKET_ENGINE.getSkuSalesPerMin(s, g, c, state, RECIPES_CATALOG, LAB_RD_ENGINE).itemsPerMin;
+      for (const g of (RETAIL_SKUS[s.sector] || [])) {
+        const r = VIRTO_MARKET_ENGINE.getSkuSalesPerMin(s, g, c, state, RECIPES_CATALOG, LAB_RD_ENGINE);
+        let rate = r.itemsPerMin * mods.outputMult * salesSpeedMult;
+        if (typeof POPULATION_ECONOMY !== "undefined") {
+          const cat = RECIPES_CATALOG[g]?.category || "retail";
+          const cityCapPerMin = POPULATION_ECONOMY.getSkuDemandUnits(
+            c, cat, s.priceMult || 1.0, r.quality, s.reputation || 75, state
+          ) / 1440;
+          rate = Math.min(rate, Math.max(0.01, cityCapPerMin));
+        }
+        ipm += rate;
+      }
     }
   }
   document.getElementById("kpi-day").textContent = state.day.toFixed(1);
@@ -684,7 +821,7 @@ function renderAll() {
 }
 
 setInterval(liveTick, 2000);
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=0.12.1").catch(() => {}));
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js?v=0.12.2").catch(() => {}));
 liveTick();
 </script>
 </body>
